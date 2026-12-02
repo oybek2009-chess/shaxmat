@@ -53,6 +53,8 @@
     { id: 'clean_game', icon: '✨', name: 'Toza partiya', desc: "Qo'pol xatosiz partiya o'ynang (20+ yurish)", pts: 80 },
     { id: 'c960', icon: '🎲', name: 'Fisher ruhida', desc: "Chess960 partiyasini o'ynang", pts: 40 },
     { id: 'handicap', icon: '⚖', name: 'Fora bilan', desc: "Fora bilan partiya o'ynang", pts: 30 },
+    { id: 'online_first', icon: '🌍', name: 'Onlayn debyut', desc: "Birinchi onlayn partiyani o'ynang", pts: 40 },
+    { id: 'online_win', icon: '🥇', name: "Onlayn g'olib", desc: "Onlayn partiyada g'alaba qozoning", pts: 80 },
     { id: 'local', icon: '🤝', name: "Do'stona o'yin", desc: "Bir kompyuterda 2 kishi bo'lib o'ynang", pts: 30 },
     { id: 'review', icon: '🔍', name: 'Tahlilchi', desc: "Partiyani to'liq tahlil qiling", pts: 40 },
     { id: 'gm3', icon: '📜', name: 'Tarix shogirdi', desc: "3 ta GM partiyasini ko'rib chiqing", pts: 50 },
@@ -108,7 +110,7 @@
       UI.toast(`+${n} ball`, why, '⭐');
       if (after.i > before) {
         Sound.play('levelup');
-        UI.toast(`Yangi unvon: ${after.cur.name}!`, "Tabriklaymiz! Yangi mukofotlar ochildi.", after.cur.icon, true);
+        UI.toast(`Yangi unvon: ${after.cur.name}!`, "Tabriklaymiz! Rivojlanishingiz statistikada.", after.cur.icon, true);
       }
       UI.refreshSide();
     },

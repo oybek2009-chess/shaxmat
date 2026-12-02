@@ -14,6 +14,37 @@
   const ic = (n, s) => window.icon(n, s);
   const VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
 
+  // ---------------- avatar va ramkalar ----------------
+  const FRAMES = [
+    ['none', "Ramkasiz"], ['neon', 'Neon'], ['gold', 'Oltin'], ['silver', 'Kumush'], ['fire', 'Olov'],
+    ['ice', 'Muz'], ['royal', 'Qirollik'], ['rainbow', 'Kamalak'], ['mono', 'Qora-oq'], ['pulse', 'Puls'],
+  ];
+  function avInner(d) {
+    d = d || Store.d;
+    return d.avatarImg ? `<img src="${d.avatarImg}" alt="">` : (d.avatar || '🧑');
+  }
+  function avHtml(cls, d, style) {
+    d = d || Store.d;
+    return `<div class="ava ${cls || ''} fr-${d.frame || 'none'}" ${style ? `style="${style}"` : ''}>${avInner(d)}</div>`;
+  }
+  // rasmni kvadrat qilib kesib, kichraytirish (localStorage uchun ~10-20 KB)
+  function shrinkImage(file, size) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const s = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        URL.revokeObjectURL(img.src);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  window.avHtml = avHtml;
+
   // ---------------- umumiy UI ----------------
   const UI = {
     toast(title, sub, icon, big) {
@@ -26,8 +57,8 @@
     },
     refreshSide() {
       const d = Store.d, r = Store.rank();
-      $('#me').innerHTML = `<div class="ava online">${d.avatar}</div><div style="flex:1;min-width:0"><b>${esc(d.name)}</b><small>${r.cur.icon} ${r.cur.short} · ${d.points} ball</small></div>`;
-      $('#ava-btn').innerHTML = `<div class="ava online" style="width:44px;height:44px">${d.avatar}</div>`;
+      $('#me').innerHTML = `${avHtml('online')}<div style="flex:1;min-width:0"><b>${esc(d.name)}</b><small>${r.cur.icon} ${r.cur.short} · ${d.points} ball</small></div>`;
+      $('#ava-btn').innerHTML = avHtml('online', d, 'width:44px;height:44px');
     },
     modal(html) {
       const m = $('#modal');
@@ -169,7 +200,7 @@
 
   // ---------------- navigatsiya ----------------
   const NAV = [
-    ['home', 'home', 'Bosh sahifa'], ['openings', 'book', 'Debyutlar'], ['play', 'play', "O'ynash"], ['puzzles', 'puzzle', 'Masalalar'],
+    ['home', 'home', 'Bosh sahifa'], ['openings', 'book', 'Debyutlar'], ['play', 'play', "O'ynash"], ['online', 'users', "Onlayn o'yin"], ['puzzles', 'puzzle', 'Masalalar'],
     ['masters', 'crown', 'GM partiyalari'], ['analysis', 'analysis', 'Tahlil'], ['stats', 'stats', 'Statistika'], ['chesscom', 'globe', 'Chess.com'],
     ['profile', 'trophy', 'Profil va yutuqlar'], ['settings', 'settings', 'Sozlamalar'],
   ];
@@ -286,7 +317,7 @@
         <div class="card pcard">
           <span class="crown-bg">${ic('crown', 120)}</span>
           <div class="row" style="gap:16px;flex-wrap:nowrap">
-            <div class="ava big online">${d.avatar}</div>
+            ${avHtml('big online')}
             <div style="min-width:0"><span class="tag">${r.cur.short}</span><h2 style="margin:8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</h2><div class="small" style="color:var(--gold)">👑 ${d.points} ball</div></div>
           </div>
           <div style="margin-top:18px"><div class="bar"><div style="width:${Math.round(r.prog * 100)}%"></div></div><div class="small muted" style="margin-top:6px">${ladder}</div></div>
@@ -334,26 +365,29 @@
   };
 
   function gameRow(g, i) {
-    const modeN = { standard: 'Standart', c960: 'Chess960', handicap: 'Fora', local: '2 o‘yinchi' };
+    const modeN = { standard: 'Standart', c960: 'Chess960', handicap: 'Fora', local: '2 o‘yinchi', online: 'Onlayn' };
     const res = g.mode === 'local' ? `<span class="res-d">${g.result}</span>` : g.result === 'w' ? '<span class="res-w">G‘alaba</span>' : g.result === 'l' ? '<span class="res-l">Mag‘lubiyat</span>' : '<span class="res-d">Durang</span>';
-    const vs = g.mode === 'local' ? 'Do‘st bilan' : `Stockfish ${g.level}`;
+    const vs = g.mode === 'local' ? 'Do‘st bilan' : g.mode === 'online' ? (g.opp || 'Raqib') : `Stockfish ${g.level}`;
     return `<div class="gi" data-gi="${i}"><span class="gico">${pieceSvg('K', g.color === 'b' ? 'b' : 'w')}</span>${res}<span class="muted small hide-m">vs</span><span>${esc(vs)}</span><span class="muted small hide-m">${modeN[g.mode] || ''}</span><span class="date">${new Date(g.t).toLocaleDateString()}</span></div>`;
   }
   function themeTile(t) {
     const d = Store.d;
-    const lock = d.points < t.pts;
-    return `<div class="thm ${d.theme === t.id ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}">${lock ? `<span class="lk">${ic('lock', 11)} ${t.pts}</span>` : ''}<div class="sw">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<div style="background:${(i + Math.floor(i / 4)) % 2 ? t.dark : t.light}"></div>`).join('')}</div><b>${t.name}</b></div>`;
+    return `<div class="thm ${d.theme === t.id ? 'on' : ''}" data-t="${t.id}"><div class="sw">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<div style="background:${(i + Math.floor(i / 4)) % 2 ? t.dark : t.light}"></div>`).join('')}</div><b>${t.name}</b></div>`;
   }
   function wireThemes(root) {
     $$('.thm', root).forEach((el) => el.onclick = () => {
       const t = THEMES.find((x) => x.id === el.dataset.t);
-      if (Store.d.points < t.pts) return UI.toast('Hali yopiq', `${t.pts} ball to‘plang`, '🔒');
       Store.d.theme = t.id; Store.save(); applyTheme();
       $$('.thm', root).forEach((x) => x.classList.toggle('on', x === el));
     });
   }
   function wireCommon() {
-    $$('[data-go]', view()).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); go(el.dataset.go, el.dataset.arg || undefined); }));
+    $$('[data-go]', view()).forEach((el) => el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const t = el.dataset.go;
+      if (t.startsWith('#')) { const x = $(t); if (x) x.scrollIntoView({ behavior: 'smooth' }); return; }
+      go(t, el.dataset.arg || undefined);
+    }));
     $$('[data-quick]', view()).forEach((el) => el.addEventListener('click', () => {
       const [t, inc] = el.dataset.quick.split(',').map(Number);
       go('game', Object.assign({}, playCfg, { mode: 'standard', time: t, inc }));
@@ -589,6 +623,7 @@
       <div class="grid g6 mb">
         <div class="card mode-card on" data-quick="10,0">${ic('bolt', 30)}<b>Tez o‘yin</b><small>10+0 · ${c.level}-daraja</small></div>
         ${quick.map(([q, i, n, s]) => `<div class="card mode-card" data-quick="${q}">${ic(i, 30)}<b>${n}</b><small>${s}</small></div>`).join('')}
+        <div class="card mode-card" data-go="online">${ic('users', 30)}<b>Onlayn</b><small>Do‘st bilan</small></div>
         <div class="card mode-card" data-go="#setup" id="custom">${ic('settings', 30)}<b>Custom</b><small>O‘zingizniki</small></div>
       </div>
       <div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px" id="setup-wrap">
@@ -647,7 +682,7 @@
     const startTurn = g.turn, startFull = g.s.full;
     const title = { standard: 'Standart o‘yin', c960: `Chess960 · #${n960}`, handicap: `Fora: ${cfg.hcPiece ? HC[cfg.hcPiece].name : ''}`, local: '2 o‘yinchi' }[cfg.mode] + (cfg.title ? ` — ${cfg.title}` : '') + (tc ? ` · ${cfg.time}+${cfg.inc || 0}` : '');
     const names = local ? { w: { name: 'Oq o‘yinchi', av: '♔' }, b: { name: 'Qora o‘yinchi', av: '♚' } }
-      : { [color]: { name: Store.d.name, av: Store.d.avatar }, [opp(color)]: { name: `Stockfish · ${cfg.level}-daraja`, av: '🤖' } };
+      : { [color]: { name: Store.d.name, av: avInner(), me: true }, [opp(color)]: { name: `Stockfish · ${cfg.level}-daraja`, av: '🤖' } };
 
     view().innerHTML = `
       <div class="row mb"><button class="btn sm ghost" id="back">${ic('back', 16)} Orqaga</button><h2 style="margin:0">${esc(title)}</h2>${cfg.coach ? `<span class="chip on">${ic('sparkle', 13)} Murabbiy</span>` : ''}</div>
@@ -679,7 +714,7 @@
       const mat = g.material();
       const p = (c) => {
         const diff = c === 'w' ? mat.w - mat.b : mat.b - mat.w;
-        return `<span class="ava">${names[c].av}</span><b>${esc(names[c].name)} ${diff > 0 ? `<span class="mat">+${diff}</span>` : ''}</b>${tc ? `<span class="clock ${clock.started && !over && g.turn === c ? 'run' : ''} ${clock[c] < 20000 ? 'low' : ''}">${fmt(clock[c])}</span>` : ''}`;
+        return `<span class="ava ${names[c].me ? 'fr-' + (Store.d.frame || 'none') : ''}">${names[c].av}</span><b>${esc(names[c].name)} ${diff > 0 ? `<span class="mat">+${diff}</span>` : ''}</b>${tc ? `<span class="clock ${clock.started && !over && g.turn === c ? 'run' : ''} ${clock[c] < 20000 ? 'low' : ''}">${fmt(clock[c])}</span>` : ''}`;
       };
       $('#ptop').innerHTML = p(top);
       $('#pbot').innerHTML = p(bot);
@@ -1056,6 +1091,306 @@
       Store.checkDays();
       nextBtn();
     }
+  };
+
+  // ================= ONLAYN O'YIN (xona kodi, WebRTC/PeerJS) =================
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      if ($(`script[src="${src}"]`)) return res();
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  const PEER_PREFIX = 'shaxmat-akademiya-v1-';
+  const genCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+  let onlineCfg = { color: 'r', time: 5, inc: 0 };
+
+  Views.online = function (arg) {
+    let peer = null, conn = null, state = 'lobby', closed = false;
+    const hashCode = (location.hash.match(/xona=([A-Z0-9]{6})/i) || [])[1];
+    if (hashCode) history.replaceState(null, '', location.pathname);
+    const me = () => ({ name: Store.d.name, av: Store.d.avatarImg || Store.d.avatar, img: !!Store.d.avatarImg, frame: Store.d.frame || 'none' });
+    const times = [[0, 0, 'Vaqtsiz'], [3, 2, '3+2'], [5, 0, '5+0'], [10, 0, '10+0'], [15, 10, '15+10']];
+
+    function teardown() {
+      closed = true;
+      try { if (conn) conn.close(); } catch (e) { /* */ }
+      try { if (peer) peer.destroy(); } catch (e) { /* */ }
+      conn = null; peer = null;
+    }
+    onCleanup(teardown);
+
+    function lobby(msg) {
+      state = 'lobby';
+      view().innerHTML = `
+        ${hero({ title: 'Onlayn <em>bellashuv</em>', sub: "Do'stingiz bilan ikki xil qurilmada o'ynang. Ro'yxatdan o'tish shart emas — xona oching va kodni do'stingizga yuboring.", art: 'knight', sm: true })}
+        ${msg ? `<div class="card mb" style="border-color:rgba(240,84,79,.4)">${ic('x', 16)} ${msg}</div>` : ''}
+        <div class="grid g2">
+          <div class="card"><h3>${ic('plus')} Xona ochish</h3>
+            <div class="field"><label>Sizning rangingiz</label><div class="seg" data-k="color"><button data-v="w">♔ Oq</button><button data-v="b">♚ Qora</button><button data-v="r">${ic('dice', 15)} Tasodifiy</button></div></div>
+            <div class="field"><label>Vaqt nazorati</label><div class="seg" data-k="time">${times.map(([t, i, n]) => `<button data-v="${t},${i}">${n}</button>`).join('')}</div></div>
+            <button class="btn pri big" id="host" style="width:100%">${ic('users', 18)} Xona ochish</button></div>
+          <div class="card"><h3>${ic('arrow')} Xonaga kirish</h3>
+            <p class="muted small" style="line-height:1.6">Do'stingiz yuborgan 6 belgili kodni kiriting.</p>
+            <input id="code" maxlength="6" placeholder="Masalan: K7QX2M" value="${esc(hashCode || '')}" style="width:100%;font-size:26px;letter-spacing:8px;text-align:center;text-transform:uppercase;font-weight:800;margin-bottom:14px">
+            <button class="btn white big" id="join" style="width:100%">${ic('play', 18)} Kirish</button></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>${ic('bulb')} Qanday ishlaydi?</h3><ul class="ideas">
+          <li>Bir o'yinchi "Xona ochish"ni bosadi va kodni (yoki havolani) do'stiga yuboradi.</li>
+          <li>Ikkinchi o'yinchi o'z qurilmasida kodni kiritadi — o'yin darhol boshlanadi.</li>
+          <li>Ikkala qurilma ham internetga ulangan bo'lishi kerak. Ulanish to'g'ridan-to'g'ri qurilmalar orasida bo'ladi.</li>
+          <li>Partiyalar statistikangizga yoziladi va keyin Stockfish bilan tahlil qilish mumkin.</li></ul></div>`;
+      const sync = () => $$('.seg[data-k]').forEach((row) => $$('button', row).forEach((b) => {
+        const on = row.dataset.k === 'time' ? b.dataset.v === `${onlineCfg.time},${onlineCfg.inc}` : b.dataset.v === onlineCfg.color;
+        b.classList.toggle('on', on); b.classList.toggle('g', on);
+      }));
+      $$('.seg[data-k] button').forEach((b) => b.onclick = () => {
+        if (b.parentElement.dataset.k === 'time') { const [t, i] = b.dataset.v.split(',').map(Number); onlineCfg.time = t; onlineCfg.inc = i; }
+        else onlineCfg.color = b.dataset.v;
+        sync();
+      });
+      sync();
+      $('#host').onclick = host;
+      $('#join').onclick = () => join($('#code').value.trim().toUpperCase());
+      $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join($('#code').value.trim().toUpperCase()); });
+      wireHero();
+      if (hashCode && arg !== 'nojoin') { arg = 'nojoin'; join(hashCode.toUpperCase()); }
+    }
+
+    async function ensurePeerLib() {
+      if (!navigator.onLine) throw new Error('offline');
+      await loadScript('lib/peerjs.min.js');
+    }
+    function peerError(e) {
+      if (closed) return;
+      const t = e && e.type;
+      const map = {
+        'peer-unavailable': 'Bunday xona topilmadi yoki u yopilgan. Kodni tekshiring.',
+        network: "Uzr, ulanish serveriga ulanib bo'lmadi. Internetni tekshiring.",
+        'server-error': "Ulanish serveri javob bermadi. Birozdan keyin urinib ko'ring.",
+        'socket-error': "Ulanish serveri bilan aloqa uzildi.",
+        'browser-incompatible': "Bu brauzer onlayn o'yinni qo'llab-quvvatlamaydi.",
+        busy: "Bu xonada o'yin allaqachon boshlangan.",
+      };
+      teardown(); closed = false;
+      lobby(map[t] || "Ulanishda xatolik yuz berdi. Qaytadan urinib ko'ring.");
+    }
+
+    async function host() {
+      try { await ensurePeerLib(); } catch (e) { return lobby("Uzr, afsuski internet bilan aloqa yo'q. Onlayn o'yin uchun internet kerak."); }
+      state = 'hosting';
+      const code = genCode();
+      const link = location.origin + location.pathname + '#xona=' + code;
+      view().innerHTML = `
+        <div class="card" style="max-width:560px;margin:30px auto;text-align:center;padding:36px 24px">
+          <div class="stat-l">Xona kodi</div>
+          <div style="font-size:52px;font-weight:900;letter-spacing:12px;margin:10px 0 6px" class="green">${code}</div>
+          <p class="muted">Bu kodni do'stingizga yuboring. U "Onlayn o'yin" → "Xonaga kirish" bo'limida kiritadi.</p>
+          <div class="row" style="justify-content:center;margin:18px 0"><button class="btn" id="cp">${ic('copy', 16)} Kodni nusxalash</button>${navigator.share ? `<button class="btn pri" id="sh">${ic('arrow', 16)} Havolani yuborish</button>` : `<button class="btn" id="cpl">${ic('copy', 16)} Havolani nusxalash</button>`}</div>
+          <div class="coach thinking" style="text-align:left"><div class="hd">Raqib kutilmoqda...</div><div class="small muted" id="hst">Ulanish serveriga ulanmoqda...</div></div>
+          <button class="btn ghost" id="cancel" style="margin-top:16px">${ic('x', 16)} Bekor qilish</button>
+        </div>`;
+      $('#cp').onclick = () => navigator.clipboard.writeText(code).then(() => UI.toast('Nusxalandi', code, '📋'));
+      if ($('#sh')) $('#sh').onclick = () => navigator.share({ title: 'Shaxmat Akademiyasi', text: `Men bilan shaxmat o'ynaymizmi? Xona kodi: ${code}`, url: link }).catch(() => {});
+      if ($('#cpl')) $('#cpl').onclick = () => navigator.clipboard.writeText(link).then(() => UI.toast('Nusxalandi', 'Havola buferda', '📋'));
+      $('#cancel').onclick = () => { teardown(); closed = false; lobby(); };
+      peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+      peer.on('open', () => { const el = $('#hst'); if (el) el.textContent = 'Xona ochiq. Do‘stingiz kodni kiritishi bilan o‘yin boshlanadi.'; });
+      peer.on('error', (e) => { if (e.type === 'unavailable-id') { teardown(); closed = false; host(); } else peerError(e); });
+      peer.on('connection', (c) => {
+        if (conn) { c.on('open', () => { c.send({ t: 'busy' }); setTimeout(() => c.close(), 500); }); return; }
+        conn = c;
+        c.on('open', () => {
+          c.once('data', (m) => {
+            if (!m || m.t !== 'hello') return;
+            const myColor = onlineCfg.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : onlineCfg.color;
+            const setup = { t: 'start', hostColor: myColor, time: onlineCfg.time, inc: onlineCfg.inc, host: me() };
+            c.send(setup);
+            play(myColor, m.me, onlineCfg.time, onlineCfg.inc, true);
+          });
+        });
+        c.on('error', peerError);
+      });
+    }
+
+    async function join(code) {
+      if (!/^[A-Z0-9]{6}$/.test(code)) return UI.toast('Kod noto‘g‘ri', '6 ta belgidan iborat kod kiriting', '⚠');
+      try { await ensurePeerLib(); } catch (e) { return lobby("Uzr, afsuski internet bilan aloqa yo'q. Onlayn o'yin uchun internet kerak."); }
+      state = 'joining';
+      view().innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><div class="coach thinking"><div class="hd">${code} xonasiga ulanmoqda...</div><div class="small muted">Bir necha soniya kuting.</div></div><button class="btn ghost" id="cancel" style="margin-top:14px">${ic('x', 16)} Bekor qilish</button></div>`;
+      $('#cancel').onclick = () => { teardown(); closed = false; lobby(); };
+      peer = new Peer({ debug: 0 });
+      peer.on('error', peerError);
+      peer.on('open', () => {
+        conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        const to = setTimeout(() => { if (state === 'joining') peerError({ type: 'peer-unavailable' }); }, 20000);
+        conn.on('open', () => {
+          conn.send({ t: 'hello', me: me() });
+          conn.once('data', (m) => {
+            clearTimeout(to);
+            if (m && m.t === 'busy') return peerError({ type: 'busy' });
+            if (!m || m.t !== 'start') return;
+            play(opp(m.hostColor), m.host, m.time, m.inc, false);
+          });
+        });
+        conn.on('error', peerError);
+      });
+    }
+
+    function play(color, them, time, inc, isHost) {
+      state = 'playing';
+      const g = new Chess();
+      const tc = time ? time * 60000 : 0;
+      const clock = { w: tc, b: tc, last: 0, started: false };
+      let over = false, drawOffered = false, rematchMe = false, rematchThem = false;
+      const startedAt = Date.now();
+      const themAv = them.img ? `<img src="${esc(them.av)}" alt="">` : esc(them.av || '👤');
+      view().innerHTML = `
+        <div class="row mb"><h2 style="margin:0">Onlayn partiya</h2><span class="chip on">${ic('users', 13)} ${esc(them.name)} bilan</span>${tc ? `<span class="chip">${time}+${inc}</span>` : ''}<span class="chip" id="netst">${ic('check', 12)} Ulangan</span></div>
+        <div class="play">
+          <div class="board-col"><div class="board-area"><div class="player" id="ptop"></div><div id="bd"></div><div class="player" id="pbot"></div></div></div>
+          <div class="panel">
+            <div class="coach" id="coach"></div>
+            <div class="row" id="emotes">${['👍', '😮', '😂', '🔥', '🤔', '🤝'].map((e) => `<button class="btn sm" data-e="${e}" style="font-size:18px">${e}</button>`).join('')}</div>
+            <div class="tools" style="grid-template-columns:repeat(3,1fr)">
+              <button class="btn" id="draw">${ic('scale')}<span>Durang</span></button>
+              <button class="btn" id="flip">${ic('flip')}<span>Aylantirish</span></button>
+              <button class="btn warn" id="resign">${ic('flag')}<span>Taslim</span></button>
+            </div>
+            <div class="moves" id="mv"></div>
+          </div>
+        </div>`;
+      const board = new Board($('#bd'), { orientation: color, movable: color });
+      board.setChess(g);
+      const coach = $('#coach');
+      coachBox(coach, null, 'O‘yin boshlandi!', `Siz ${color === 'w' ? 'oqlar' : 'qoralar'} bilan o'ynaysiz. ${color === 'w' ? 'Birinchi yurish sizdan.' : 'Raqib birinchi yuradi.'} Omad!`);
+      const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+      function players() {
+        const top = board.orientation === 'w' ? 'b' : 'w', bot = opp(top);
+        const p = (c) => {
+          const mine = c === color;
+          const av = mine ? `<span class="ava fr-${Store.d.frame || 'none'}">${avInner()}</span>` : `<span class="ava fr-${esc(them.frame || 'none')}">${themAv}</span>`;
+          return `${av}<b>${esc(mine ? Store.d.name : them.name)}</b>${tc ? `<span class="clock ${clock.started && !over && g.turn === c ? 'run' : ''} ${clock[c] < 20000 ? 'low' : ''}">${fmt(clock[c])}</span>` : ''}`;
+        };
+        $('#ptop').innerHTML = p(top); $('#pbot').innerHTML = p(bot);
+      }
+      function refresh(anim) {
+        const h = g.history();
+        board.lastMove = h[h.length - 1] || null;
+        board.movable = over ? null : color;
+        board.render(anim);
+        renderMoves($('#mv'), h.map((m) => ({ san: m.san })), h.length - 1, null, 'w', 1);
+        players();
+      }
+      const send = (m) => { try { if (conn && conn.open) conn.send(m); } catch (e) { /* */ } };
+      function applyMove(m, mine) {
+        if (tc) { if (clock.started) clock[m.color] += inc * 1000; clock.started = true; clock.last = performance.now(); }
+        Sound.forMove(m);
+        drawOffered = false;
+        refresh(true);
+        const st = g.status();
+        if (st.over) finish(st.result, st.reason);
+        else if (!mine) coachBox(coach, null, `Raqib: ${fig(m.san)}`, 'Sizning navbatingiz.');
+        else coachBox(coach, null, `Siz: ${fig(m.san)}`, 'Raqib o‘ylayapti...');
+      }
+      board.onMove = (mv) => {
+        if (over || g.turn !== color) return;
+        const m = g.move(mv);
+        if (!m) return;
+        applyMove(m, true);
+        send({ t: 'move', uci: m.uci, clock: { w: clock.w, b: clock.b } });
+      };
+      const onData = (msg) => {
+        if (!msg || over && !['rematch', 'emote'].includes(msg.t)) return;
+        switch (msg.t) {
+          case 'move': {
+            if (g.turn === color) return;
+            const m = g.move(msg.uci);
+            if (!m) return;
+            if (msg.clock && tc) { clock.w = msg.clock.w; clock.b = msg.clock.b; }
+            applyMove(m, false);
+            break;
+          }
+          case 'resign': finish(color === 'w' ? '1-0' : '0-1', 'taslim_raqib'); break;
+          case 'flag': finish(color === 'w' ? '1-0' : '0-1', 'vaqt_raqib'); break;
+          case 'draw': {
+            const box = UI.modal(`<div class="ti">🤝</div><h2>Raqib durang taklif qildi</h2><div class="row" style="justify-content:center"><button class="btn pri" id="da">Qabul qilish</button><button class="btn" id="dd">Rad etish</button></div>`);
+            $('#da', box).onclick = () => { send({ t: 'draw-yes' }); UI.closeModal(); finish('1/2-1/2', 'kelishuv'); };
+            $('#dd', box).onclick = () => { send({ t: 'draw-no' }); UI.closeModal(); };
+            break;
+          }
+          case 'draw-yes': finish('1/2-1/2', 'kelishuv'); break;
+          case 'draw-no': UI.toast('Durang rad etildi', 'O‘yin davom etadi', '♟'); break;
+          case 'emote': UI.toast(`${them.name}: ${msg.e}`, '', msg.e); break;
+          case 'rematch': rematchThem = true; if (rematchMe) restart(); else UI.toast('Revansh taklifi', `${them.name} yana o‘ynamoqchi`, '↻'); break;
+          default:
+        }
+      };
+      if (conn.off) { conn.off('data'); conn.off('close'); }
+      conn.on('data', onData);
+      conn.on('close', () => {
+        if (closed) return;
+        const el = $('#netst'); if (el) { el.innerHTML = `${ic('wifi_off', 12)} Aloqa uzildi`; el.classList.remove('on'); }
+        if (!over) { over = true; refresh(); coachBox(coach, 'blunder', 'Raqib bilan aloqa uzildi', 'Partiya natijasiz yakunlandi. Yangi xona ochib, qaytadan o‘ynashingiz mumkin.'); }
+      });
+      $$('#emotes button').forEach((b) => b.onclick = () => { send({ t: 'emote', e: b.dataset.e }); UI.toast('Yuborildi', b.dataset.e, b.dataset.e); });
+      $('#flip').onclick = () => { board.flip(); players(); };
+      $('#resign').onclick = () => { if (over) return; send({ t: 'resign' }); finish(color === 'w' ? '0-1' : '1-0', 'taslim'); };
+      $('#draw').onclick = () => { if (over || drawOffered) return; drawOffered = true; send({ t: 'draw' }); UI.toast('Durang taklif qilindi', 'Raqib javobini kuting', '🤝'); };
+      function restart() {
+        UI.closeModal();
+        if (isHost) {
+          const myColor = opp(color);
+          send({ t: 'start', hostColor: myColor, time, inc, host: me() });
+          play(myColor, them, time, inc, true);
+        }
+      }
+      if (!isHost) {
+        // mezbon yangi partiya yuborsa
+        const startH = (m) => { if (m && m.t === 'start' && over) { conn.off && conn.off('data', startH); play(opp(m.hostColor), m.host, m.time, m.inc, false); } };
+        conn.on('data', startH);
+      }
+      function finish(result, reason) {
+        if (over) return;
+        over = true;
+        refresh();
+        const res = result === '1/2-1/2' ? 'd' : (result === '1-0') === (color === 'w') ? 'w' : 'l';
+        const reasons = { mot: 'Mot', pat: 'Pat', material: 'Material yetarli emas', takror: 'Uch marta takrorlanish', 50: '50 yurish qoidasi', vaqt: 'Vaqtingiz tugadi', vaqt_raqib: 'Raqibning vaqti tugadi', taslim: 'Siz taslim bo‘ldingiz', taslim_raqib: 'Raqib taslim bo‘ldi', kelishuv: 'Kelishuv bo‘yicha durang' };
+        const pgn = g.pgn({ White: color === 'w' ? Store.d.name : them.name, Black: color === 'b' ? Store.d.name : them.name, Result: result, Event: 'Onlayn partiya' });
+        if (g.history().length >= 2) {
+          Store.d.games.unshift({ t: Date.now(), mode: 'online', level: 0, opp: them.name, color, result: res, acc: null, blunders: 0, mistakes: 0, inacc: 0, plies: g.history().length, pgn, dur: Date.now() - startedAt });
+          Store.d.games = Store.d.games.slice(0, 80);
+          Store.save();
+          Store.unlock('online_first');
+          if (res === 'w') Store.unlock('online_win');
+          Store.addPoints(res === 'w' ? 30 : res === 'd' ? 12 : 5, `Onlayn partiya: ${them.name}`);
+        }
+        Sound.play(res === 'l' ? 'lose' : 'win');
+        const head = res === 'w' ? ['🏆', "G'alaba!"] : res === 'd' ? ['🤝', 'Durang'] : ['💪', "Mag'lubiyat"];
+        const box = UI.modal(`<div class="ti">${head[0]}</div><h2>${head[1]}</h2><p class="muted">${reasons[reason] || ''} · ${result}</p>
+          <div class="row" style="justify-content:center"><button class="btn pri" id="rm">${ic('refresh', 16)} Revansh</button><button class="btn" id="an">${ic('analysis', 16)} Tahlil</button><button class="btn" id="ex">Chiqish</button></div>`);
+        $('#rm', box).onclick = () => { rematchMe = true; send({ t: 'rematch' }); if (rematchThem) restart(); else { UI.closeModal(); coachBox(coach, null, 'Revansh taklif qilindi', `${esc(them.name)} javobini kutyapmiz...`, true); } };
+        $('#an', box).onclick = () => go('analysis', { pgn, orient: color });
+        $('#ex', box).onclick = () => go('online');
+      }
+      if (tc) {
+        const iv = setInterval(() => {
+          if (!clock.started || over) return;
+          const now = performance.now();
+          clock[g.turn] -= now - clock.last; clock.last = now;
+          if (clock[g.turn] <= 0) {
+            clock[g.turn] = 0;
+            if (g.turn === color) { send({ t: 'flag' }); finish(color === 'w' ? '0-1' : '1-0', 'vaqt'); }
+          }
+          players();
+        }, 200);
+        onCleanup(() => clearInterval(iv));
+      }
+      refresh();
+    }
+
+    lobby();
   };
 
   // ================= GM PARTIYALARI =================
@@ -1476,23 +1811,35 @@
   Views.profile = function () {
     const d = Store.d, r = Store.rank();
     view().innerHTML = `
-      <h1>Profil va yutuqlar</h1><p class="sub">Ball to'plang, yangi unvonlar oling va mukofotlarni oching. Yo'lingiz: Boshlovchi → Grossmeyster!</p>
+      <h1>Profil va yutuqlar</h1><p class="sub">Avatar, ramka va taxta mavzusini o'zingiz tanlang — hammasi bepul. Ball va unvonlar rivojlanishingizni ko'rsatadi.</p>
       <div class="grid g2 mb">
-        <div class="card"><div class="row mb" style="gap:16px"><div class="ava big online">${d.avatar}</div><div style="flex:1;min-width:0"><span class="tag">${r.cur.short}</span><div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="nm" value="${esc(d.name)}" maxlength="24" style="flex:1;min-width:0"><button class="btn" id="svn">Saqlash</button></div></div></div>
-          <div class="stat-l mb">Avatar (ball to'plab oching)</div>
-          <div class="avs">${AVATARS.map((a) => `<button data-a="${a.a}" class="${d.avatar === a.a ? 'on' : ''} ${d.points < a.pts ? 'locked' : ''}" title="${a.pts} ball">${a.a}${d.points < a.pts ? `<small>${a.pts}</small>` : ''}</button>`).join('')}</div></div>
+        <div class="card"><div class="row mb" style="gap:16px">${avHtml('big online')}<div style="flex:1;min-width:0"><span class="tag">${r.cur.short}</span><div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="nm" value="${esc(d.name)}" maxlength="24" style="flex:1;min-width:0"><button class="btn" id="svn">Saqlash</button></div></div></div>
+          <div class="row mb"><label class="btn pri sm">${ic('upload', 15)} O'z rasmimni yuklash<input type="file" id="avup" accept="image/*" hidden></label>${d.avatarImg ? `<button class="btn sm" id="avdel">${ic('x', 15)} Rasmni olib tashlash</button>` : ''}</div>
+          <div class="stat-l mb">Yoki tayyor avatar</div>
+          <div class="avs mb">${AVATARS.map((a) => `<button data-a="${a.a}" class="${!d.avatarImg && d.avatar === a.a ? 'on' : ''}">${a.a}</button>`).join('')}</div>
+          <div class="stat-l mb">Ramka</div>
+          <div class="frames">${FRAMES.map(([id, n]) => `<button data-f="${id}" class="${(d.frame || 'none') === id ? 'on' : ''}">${avHtml('', d, '')}<span>${n}</span></button>`).join('')}</div></div>
         <div class="card"><h3>${ic('crown')} Unvonlar zinapoyasi</h3>
           ${RANKS.map((x, i) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap;${i === r.i ? 'color:var(--accent);font-weight:700' : i < r.i ? '' : 'color:var(--muted)'}"><span style="width:26px">${x.icon}</span><span style="flex:1">${x.name}</span><span class="small">${x.pts}</span><span style="width:18px">${i < r.i ? ic('check', 16) : i === r.i ? '◀' : ''}</span></div>`).join('')}</div>
       </div>
-      <div class="card mb"><h3>${ic('grid')} Taxta mavzusi (unvon oshgani sari ochiladi)</h3><div class="thm-row" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${THEMES.map(themeTile).join('')}</div></div>
+      <div class="card mb"><h3>${ic('grid')} Taxta mavzusi</h3><div class="thm-row" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${THEMES.map(themeTile).join('')}</div></div>
       <div class="card"><h3>${ic('trophy')} Yutuqlar (${Object.keys(d.ach).length}/${ACH.length})</h3>
         <div class="grid g3">${ACH.map((a) => `<div class="card ach ${d.ach[a.id] ? 'got' : ''}"><div class="ai">${a.icon}</div><div><b>${a.name}</b><small>${a.desc}</small><small style="color:var(--gold)">+${a.pts} ball${d.ach[a.id] ? ' · ✓ ' + new Date(d.ach[a.id]).toLocaleDateString() : ''}</small></div></div>`).join('')}</div></div>`;
     $('#svn').onclick = () => { d.name = $('#nm').value.trim() || "O'yinchi"; Store.save(); UI.refreshSide(); UI.toast('Saqlandi', 'Ism yangilandi', '✔'); };
-    $$('.avs button').forEach((b) => b.onclick = () => {
-      const a = AVATARS.find((x) => x.a === b.dataset.a);
-      if (d.points < a.pts) return UI.toast('Hali yopiq', `${a.pts} ball to‘plang`, '🔒');
-      d.avatar = a.a; Store.save(); UI.refreshSide(); Views.profile();
+    $$('.avs button').forEach((b) => b.onclick = () => { d.avatar = b.dataset.a; d.avatarImg = null; Store.save(); UI.refreshSide(); Views.profile(); });
+    $$('.frames button').forEach((b) => b.onclick = () => {
+      d.frame = b.dataset.f; Store.save(); UI.refreshSide();
+      $$('.frames button').forEach((x) => x.classList.toggle('on', x === b));
+      const big = $('.card .ava.big', view()); if (big) big.className = `ava big online fr-${d.frame}`;
     });
+    $('#avup').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try { d.avatarImg = await shrinkImage(f, 192); Store.save(); UI.refreshSide(); Views.profile(); UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
+      catch (err) { UI.toast("Rasmni o'qib bo'lmadi", 'Boshqa rasm tanlang', '⚠'); }
+    };
+    const del = $('#avdel');
+    if (del) del.onclick = () => { d.avatarImg = null; Store.save(); UI.refreshSide(); Views.profile(); };
     wireThemes(view());
   };
 
@@ -1626,5 +1973,5 @@
   setInterval(() => { if (Api.mode === 'server') fetch('api/ping').catch(() => {}); }, 20000);
   Store.checkDays();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  go('home');
+  go(/xona=/i.test(location.hash) ? 'online' : 'home');
 })();

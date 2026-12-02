@@ -1,11 +1,12 @@
 // Shaxmat Akademiyasi — offline ishlash uchun service worker
-const VERSION = 'sa-v2';
+// Yengil o'rnatish: faqat ilova qobig'i (~0.5 MB) oldindan saqlanadi.
+// Stockfish (1.8 MB) va onlayn o'yin kutubxonasi birinchi ishlatilganda keshga tushadi.
+const VERSION = 'sa-v3';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/pieces.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js', 'js/app.js',
   'data/openings.js', 'data/openings2.js', 'data/games.js', 'data/puzzles.js', 'data/puzzles_gen.js',
-  'engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon.svg', 'icons/icon-192.png',
 ];
 
 self.addEventListener('install', (e) => {
