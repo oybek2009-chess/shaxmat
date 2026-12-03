@@ -22,7 +22,8 @@
     };
   }
   function avOf(p, cls, style) {
-    const inner = p.img ? `<img src="${esc(p.av)}" alt="">` : esc(p.av || '👤');
+    const src = p.avFull || (p.img ? p.av : null);
+    const inner = src ? `<img src="${esc(src)}" alt="">` : esc(p.av || '👤');
     return `<div class="ava ${cls || ''} fr-${esc(p.frame || 'none')}" ${style ? `style="${style}"` : ''}>${inner}</div>`;
   }
   function h2h(uid) {
@@ -64,7 +65,7 @@
     // pochta/mavjudlik uchun qisqa ma'lumot (4 KB chegarasi): avatar 48 px nusxada
     const p = myProfile();
     const t = avatarThumb();
-    return { uid: p.uid, name: p.name, av: t || (Store.d.avatarImg ? '\uD83D\uDE42' : p.av), img: !!t, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
+    return { uid: p.uid, name: p.name, avh: avHash(), av: t || (Store.d.avatarImg ? '\uD83D\uDE42' : p.av), img: !!t, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
   }
   const Mail = {
     async send(uid, msg) {
@@ -124,6 +125,48 @@
     },
   };
   G.Presence = Presence;
+
+  function avHash() {
+    const s2 = Store.d.avatarImg;
+    if (!s2) return '';
+    let h = 5381;
+    for (let i = 0; i < s2.length; i += 7) h = ((h << 5) + h + s2.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + s2.length.toString(36);
+  }
+  const AVT = 'https://ntfy.sh/gmchess-av-';
+  const AvatarShare = {
+    // o'z avatarimni yuklash (har 2.5 soatda yoki o'zgarganda)
+    async upload(force) {
+      const img = Store.d.avatarImg;
+      if (!img || !navigator.onLine || !Store.d.settings.presence) return;
+      const h = avHash(), up = Store.d.avUp || {};
+      if (!force && up.h === h && Date.now() - up.t < 2.5 * 3600000) return;
+      try {
+        const blob = await (await fetch(img)).blob();
+        const r = await fetch(AVT + Store.d.uid, { method: 'PUT', body: blob, headers: { Filename: 'avatar.jpg', Message: h } });
+        if (r.ok) { Store.d.avUp = { h, t: Date.now() }; Store.save(); }
+      } catch (e) { /* keyinroq */ }
+    },
+    // do'stning to'liq avatarini olib, saqlash
+    busy: {},
+    async fetchFor(uid, h) {
+      const f = Store.d.friends[uid];
+      if (!f || !h || f.avFullH === h || this.busy[uid]) return false;
+      this.busy[uid] = true;
+      try {
+        const lines = (await (await fetch(`${AVT}${uid}/json?poll=1&since=3h`)).text()).split('\n').filter(Boolean);
+        let url = null;
+        for (const ln of lines) { try { const ev = JSON.parse(ln); if (ev.attachment && ev.attachment.url && ev.message === h) url = ev.attachment.url; } catch (e) { /* */ } }
+        if (!url) return false;
+        const blob = await (await fetch(url)).blob();
+        const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+        if (!/^data:image\//.test(data)) return false;
+        f.avFull = data; f.avFullH = h; Store.save();
+        return true;
+      } catch (e) { return false; } finally { this.busy[uid] = false; }
+    },
+  };
+  G.AvatarShare = AvatarShare;
 
   // ---------------- PeerJS: doimiy "mavjudlik" ulanishi ----------------
   const Net = {
@@ -583,7 +626,9 @@
         // to'liq rasm bo'lsa, kichik nusxa bilan almashtirmaymiz
         if (f.img && f.av && f.av.length > (p.av || '').length && !p.img) { delete p.av; delete p.img; }
         Store.d.friends[uid] = Object.assign(f, p, { seen: p.seenAt || Date.now() });
+        if (!p.avh) { delete Store.d.friends[uid].avFull; delete Store.d.friends[uid].avFullH; }
         Store.save();
+        if (p.avh && f.avFullH !== p.avh) await AvatarShare.fetchFor(uid, p.avh);
       }
     } catch (e) { /* HTTP ishlamadi */ }
     // to'g'ridan-to'g'ri ulanish ham urinib ko'riladi (to'liq avatar va yangi statistika uchun)
@@ -666,6 +711,7 @@
       const s = $('#fs-' + f.uid); const ff = Store.d.friends[f.uid];
       if (s && ff) s.innerHTML = `${on ? '<span class="green">Onlayn</span>' : 'Oflayn'} · ${esc(ff.rank || '')} · ${ff.points || 0} ball`;
       const item = $(`.fitem[data-f="${f.uid}"] .ava`); if (item && ff) item.outerHTML = avOf(ff);
+      const nm = $(`.fitem[data-f="${f.uid}"] .fi-t b`); if (nm && ff) nm.textContent = ff.name;
     }));
   };
 
@@ -712,6 +758,7 @@
     $$('[data-pg]').forEach((el) => el.onclick = () => { const g = Store.d.games[+el.dataset.pg]; if (g) go('analysis', { pgn: g.pgn, orient: g.color }); });
     pingFriend(uid).then((on) => {
       const fh = $(".friend-hero .ava"); const fu = Store.d.friends[uid]; if (fh && fu) fh.outerHTML = avOf(fu, "big online");
+      if (fu) { const h1 = $(".friend-hero h1"); if (h1) h1.textContent = fu.name; const tg = $(".friend-hero .tag"); if (tg) tg.textContent = fu.rank || ""; }
       const s = $('#fst'); if (s) s.innerHTML = on ? '<span class="on-dot"></span> <span class="green">Hozir onlayn</span>' : `Oflayn · oxirgi marta: ${f.seen ? new Date(f.seen).toLocaleString() : '—'}`;
       const b = $('#inv'); if (b) { b.disabled = !on; b.onclick = () => go('online', null) || setTimeout(() => { const x = $(`[data-inv="${uid}"]`); if (x) { x.disabled = false; x.click(); } }, 400); }
     });
@@ -785,6 +832,8 @@
     setTimeout(() => Net.start(), 1500);
     setTimeout(() => Mail.check(), 2500);
     avatarThumb();
+    setTimeout(() => AvatarShare.upload(), 4000);
+    setInterval(() => AvatarShare.upload(), 30 * 60000);
     setTimeout(() => Presence.beat(true), 3000);
     setInterval(() => Presence.beat(), 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) Presence.beat(true); });

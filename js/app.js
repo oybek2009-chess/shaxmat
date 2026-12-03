@@ -1571,7 +1571,7 @@
       const f = e.target.files[0];
       if (!f) return;
       if (f.size > 5 * 1024 * 1024) { UI.toast('Rasm juda katta', '5 MB gacha rasm tanlang', '⚠'); return; }
-      try { d.avatarImg = await shrinkImage(f, 512); Store.save(); UI.refreshSide(); Views.profile(); if (GM.Presence) { GM.Presence.last = 0; GM.Presence.beat(true); } UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
+      try { d.avatarImg = await shrinkImage(f, 512); Store.save(); UI.refreshSide(); Views.profile(); if (GM.AvatarShare) GM.AvatarShare.upload(true).then(() => { if (GM.Presence) { GM.Presence.last = 0; GM.Presence.beat(true); } }); UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
       catch (err) { UI.toast("Rasmni o'qib bo'lmadi", 'Boshqa rasm tanlang', '⚠'); }
     };
     const del = $('#avdel');
