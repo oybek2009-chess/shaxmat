@@ -9,7 +9,8 @@
   const P = window.BoardPrefs = Object.assign({ set: 'gm', anim: 170, last: true, dots: true, mode: 'both', coords: 'in' }, window.BoardPrefs || {});
   function pieceHtml(p, set) {
     const s = (set || P.set) === 'gm' && document.getElementById('g-K') ? 'g' : 'p';
-    return `<svg class="piece ${colorOf(p)} set-${s}" data-t="${typeOf(p)}" viewBox="0 0 100 100"><use href="#${s}-${typeOf(p)}"/></svg>`;
+    const id = s === 'g' ? `g-${colorOf(p)}-${typeOf(p)}` : `p-${typeOf(p)}`;
+    return `<svg class="piece ${colorOf(p)} set-${s}" data-t="${typeOf(p)}" viewBox="0 0 100 100"><use href="#${id}"/></svg>`;
   }
   void GLYPH; void VS;
 

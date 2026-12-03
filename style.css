@@ -760,3 +760,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   table.t { table-layout: fixed; }
   table.t td, table.t th { overflow-wrap: anywhere; }
 }
+
+/* sudralayotgan figura aynan sichqoncha/barmoq ostida bo'lsin (foizli chekka ekran kengligidan hisoblanardi) */
+.piece.ghost { margin: 0 !important; transform: scale(1.12); transform-origin: center; }
+.piece.ghost.set-g { transform: scale(1.3); }

@@ -107,7 +107,14 @@
     <linearGradient id="g3b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2c2c"/><stop offset=".22" stop-color="#5a5a5a"/><stop offset=".55" stop-color="#1b1b1b"/><stop offset="1" stop-color="#050505"/></linearGradient>
     <linearGradient id="g3h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
   </defs>`;
-  const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${defs}${Object.keys(P).map((k) => `<symbol id="g-${k}" viewBox="0 0 100 100">${P[k]}</symbol>`).join('')}</svg>`;
+  // Har bir rang uchun alohida belgi (rang to'g'ridan-to'g'ri yozilgan).
+  // Ba'zi brauzerlar CSS o'zgaruvchisi ichidagi url(#...) ni o'qimaydi — shunda qora figuralar oq chiqardi.
+  const colorize = (str, c) => str
+    .split('var(--g-fill, url(#g3w))').join(c === 'w' ? 'url(#g3w)' : 'url(#g3b)')
+    .split('var(--g-stroke, #1a1a1a)').join(c === 'w' ? '#1a1a1a' : '#9a9a9a')
+    .split('var(--g-shine, .6)').join(c === 'w' ? '.6' : '.35');
+  const sym = (id, body) => `<symbol id="${id}" viewBox="0 0 100 100">${body}</symbol>`;
+  const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${defs}${Object.keys(P).map((k) => sym('g-' + k, P[k]) + sym('g-w-' + k, colorize(P[k], 'w')) + sym('g-b-' + k, colorize(P[k], 'b'))).join('')}</svg>`;
   function inject() {
     if (document.getElementById('g-K')) return;
     const d = document.createElement('div');
@@ -116,6 +123,6 @@
   }
   if (document.body) inject(); else document.addEventListener('DOMContentLoaded', inject);
   // Mustaqil SVG (gradientlar sprite ichida, shuning uchun sprite yuklangan bo'lishi kerak)
-  window.piece3dSvg = (t, color, extra) => `<svg viewBox="0 0 100 100" class="pcs3 ${color}" ${extra || ''}>${P[t]}</svg>`;
+  window.piece3dSvg = (t, color, extra) => `<svg viewBox="0 0 100 100" class="pcs3 ${color}" ${extra || ''}>${colorize(P[t], color)}</svg>`;
   window.PIECE3D_PATHS = P;
 })();
