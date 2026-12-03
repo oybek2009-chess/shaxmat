@@ -121,14 +121,15 @@
       try { await fetch(PRES + Store.d.uid, { method: 'POST', body: fitMsg({ t: 'pres', p: lightProfile() }) }); } catch (e) { this.last = 0; }
     },
     // do'stning oxirgi 5 daqiqadagi belgisi (bo'lsa — onlayn)
+    // profil oxirgi 12 soatdagi belgidan olinadi; onlayn = oxirgi 5.5 daqiqa
     async check(uid) {
-      const r = await fetch(`${PRES}${uid}/json?poll=1&since=5m`);
+      const r = await fetch(`${PRES}${uid}/json?poll=1&since=12h`);
       if (!r.ok) throw new Error('pres');
       const lines = (await r.text()).split('\n').filter(Boolean);
       let last = null;
       for (const ln of lines) { try { const ev = JSON.parse(ln); if (ev.event === 'message') last = ev; } catch (e) { /* */ } }
       if (!last) return null;
-      try { const m = JSON.parse(last.message); return m && m.p ? Object.assign(m.p, { seenAt: last.time * 1000 }) : null; } catch (e) { return null; }
+      try { const m = JSON.parse(last.message); return m && m.p ? Object.assign(m.p, { seenAt: last.time * 1000, online: Date.now() - last.time * 1000 < 330000 }) : null; } catch (e) { return null; }
     },
   };
   G.Presence = Presence;
@@ -628,7 +629,7 @@
     try {
       const p = await Presence.check(uid);
       if (p && p.uid === uid) {
-        on = true;
+        on = !!p.online; delete p.online;
         const f = Store.d.friends[uid] || {};
         // to'liq rasm bo'lsa, kichik nusxa bilan almashtirmaymiz
         if (f.img && f.av && f.av.length > (p.av || '').length && !p.img) { delete p.av; delete p.img; }
@@ -742,8 +743,9 @@
     (f.fr || []).filter((x) => x && x.u && x.u !== Store.d.uid && !Store.d.friends[x.u]).slice(0, 15).forEach((x) => {
       Presence.check(x.u).then((p) => {
         if (!p) return;
+        const onl = p.online; delete p.online;
         const av = $(`[data-ffu="${x.u}"] .ffav`); if (av) av.innerHTML = avOf(p);
-        const st = $('#ffs-' + x.u); if (st) st.innerHTML = `<span class="green">Onlayn</span> \u00B7 ${esc(p.rank || '')} \u00B7 ${p.points || 0} ball`;
+        const st = $('#ffs-' + x.u); if (st) st.innerHTML = `${onl ? '<span class="green">Onlayn</span> \u00B7 ' : ''}${esc(p.rank || '')} \u00B7 ${p.points || 0} ball`;
       }).catch(() => {});
     });
   }
@@ -793,11 +795,11 @@
     };
     $$('[data-pg]').forEach((el) => el.onclick = () => { const g = Store.d.games[+el.dataset.pg]; if (g) go('analysis', { pgn: g.pgn, orient: g.color }); });
     pingFriend(uid).then((on) => {
-      const fh = $(".friend-hero .ava"); const fu = Store.d.friends[uid]; if (fh && fu) fh.outerHTML = avOf(fu, "big online");
+      const fh = $(".friend-hero .ava"); const fu = Store.d.friends[uid]; if (fh && fu) fh.outerHTML = avOf(fu, on ? "big online" : "big");
       if (fu && fu.name !== origName && current() === 'friends' && $('.friend-hero')) return Views.friend(uid); // ism o'zgargan — sahifani to'liq yangilaymiz
       const ffc = $('#ffcard'); if (ffc && fu) { ffc.outerHTML = friendsOfHtml(fu, uid); wireFriendsOf(fu, uid); }
       if (fu) { const h1 = $(".friend-hero h1"); if (h1) h1.textContent = fu.name; const tg = $(".friend-hero .tag"); if (tg) tg.textContent = fu.rank || ""; }
-      const s = $('#fst'); if (s) s.innerHTML = on ? '<span class="on-dot"></span> <span class="green">Hozir onlayn</span>' : `Oflayn · oxirgi marta: ${f.seen ? new Date(f.seen).toLocaleString() : '—'}`;
+      const s = $('#fst'); if (s) s.innerHTML = on ? '<span class="on-dot"></span> <span class="green">Hozir onlayn</span>' : `Oflayn · oxirgi marta: ${(fu || f).seen ? new Date((fu || f).seen).toLocaleString() : '—'}`;
       const b = $('#inv'); if (b) { b.disabled = !on; b.onclick = () => go('online', null) || setTimeout(() => { const x = $(`[data-inv="${uid}"]`); if (x) { x.disabled = false; x.click(); } }, 400); }
     });
   };
