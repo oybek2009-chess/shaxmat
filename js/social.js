@@ -19,6 +19,7 @@
       points: d.points, rank: r.cur.short, prating: Math.round(d.puzzles.rating), solved: Object.keys(d.puzzles.solved).length,
       games: vs.length, w: vs.filter((g) => g.result === 'w').length, dr: vs.filter((g) => g.result === 'd').length, l: vs.filter((g) => g.result === 'l').length,
       openings: Object.values(d.openings).filter((o) => o.perfect).length, ach: Object.keys(d.ach).length, streak: Store.dayStreak(), t: Date.now(),
+      fr: Object.values(d.friends).sort((a, b) => (b.seen || 0) - (a.seen || 0)).slice(0, 15).map((f) => ({ u: f.uid, n: String(f.name || '').slice(0, 16) })),
     };
   }
   function avOf(p, cls, style) {
@@ -65,12 +66,18 @@
     // pochta/mavjudlik uchun qisqa ma'lumot (4 KB chegarasi): avatar 48 px nusxada
     const p = myProfile();
     const t = avatarThumb();
-    return { uid: p.uid, name: p.name, avh: avHash(), av: t || (Store.d.avatarImg ? '\uD83D\uDE42' : p.av), img: !!t, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
+    return { uid: p.uid, name: p.name, avh: avHash(), av: t || (Store.d.avatarImg ? '\uD83D\uDE42' : p.av), img: !!t, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t, fr: p.fr };
+  }
+  function fitMsg(msg) {
+    let j = JSON.stringify(msg);
+    while (j.length > 3900 && msg.p && msg.p.fr && msg.p.fr.length) { msg.p.fr = msg.p.fr.slice(0, Math.floor(msg.p.fr.length / 2)); j = JSON.stringify(msg); }
+    if (j.length > 3900 && msg.p && msg.p.img) { msg.p.av = '\uD83D\uDE42'; msg.p.img = false; j = JSON.stringify(msg); }
+    return j;
   }
   const Mail = {
     async send(uid, msg) {
       if (Store.d.avatarImg && !avatarThumb() && th.img) { try { await th.img.decode(); } catch (e) { /* */ } if (msg.p) msg.p = lightProfile(); }
-      const r = await fetch(MAIL + uid, { method: 'POST', body: JSON.stringify(msg) });
+      const r = await fetch(MAIL + uid, { method: 'POST', body: fitMsg(msg) });
       if (!r.ok) throw new Error('mail ' + r.status);
       return true;
     },
@@ -111,7 +118,7 @@
       if (Date.now() - this.last < (force ? 30000 : 230000)) return;
       this.last = Date.now();
       if (Store.d.avatarImg && !avatarThumb() && th.img) { try { await th.img.decode(); } catch (e) { /* */ } }
-      try { await fetch(PRES + Store.d.uid, { method: 'POST', body: JSON.stringify({ t: 'pres', p: lightProfile() }) }); } catch (e) { this.last = 0; }
+      try { await fetch(PRES + Store.d.uid, { method: 'POST', body: fitMsg({ t: 'pres', p: lightProfile() }) }); } catch (e) { this.last = 0; }
     },
     // do'stning oxirgi 5 daqiqadagi belgisi (bo'lsa — onlayn)
     async check(uid) {
@@ -661,7 +668,7 @@
         delete Store.d.sentReqs[uid]; Store.save();
       }
     }
-    if (current() === 'friends') Views.friends();
+    if (current() === 'friends' && !$('.friend-hero')) Views.friends();
   }
 
   Views.friends = function () {
@@ -715,8 +722,35 @@
     }));
   };
 
+  // ---- do'stning do'stlari ----
+  function friendsOfHtml(f, uid) {
+    const list = (f.fr || []).filter((x) => x && x.u);
+    const mutual = list.filter((x) => Store.d.friends[x.u]).length;
+    const item = (x) => {
+      const me = x.u === Store.d.uid, mine = Store.d.friends[x.u];
+      const prof = me ? myProfile() : mine || { name: x.n, av: (x.n || '?').charAt(0).toUpperCase() };
+      const act = me ? '<span class="chip on">Siz</span>' : mine ? `<span class="chip on">${ic('check', 12)} Do'stingiz</span>` : Store.d.sentReqs[x.u] ? '<span class="chip">So\u2018rov yuborilgan</span>' : `<button class="btn sm pri" data-addff="${x.u}">${ic('user_plus', 14)} Qo'shish</button>`;
+      return `<div class="fitem ${mine && !me ? 'click' : ''}" data-ffu="${x.u}" ${mine && !me ? `data-open="${x.u}"` : ''}><span class="ffav">${avOf(prof)}</span><div class="fi-t"><b>${esc(me ? Store.d.name : (mine ? mine.name : x.n))}</b><small id="ffs-${x.u}">${fmtCode(x.u)}</small></div>${act}</div>`;
+    };
+    return `<div class="card" id="ffcard"><h3>${ic('friends')} ${esc(f.name)}ning do'stlari <span class="chip">${list.length}</span>${mutual ? `<span class="chip on">${mutual} umumiy</span>` : ''}</h3>
+      <div class="flist">${list.length ? list.map(item).join('') : `<div class="empty small">${ic('friends', 34)}${f.fr ? "Hali do'stlari yo'q" : "Ma'lumot hali kelmadi. Do'stingiz ilovani yangilab ochsa, bu yerda uning do'stlari ko'rinadi."}</div>`}</div></div>`;
+  }
+  function wireFriendsOf(f, uid) {
+    $$('[data-open]').forEach((el) => el.onclick = () => go('friend', el.dataset.open));
+    $$('[data-addff]').forEach((b) => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true; await sendFriendReq(b.dataset.addff); if (!Store.d.friends[b.dataset.addff]) b.outerHTML = '<span class="chip">So\u2018rov yuborilgan</span>'; });
+    // tanish bo'lmaganlar: avatar va onlayn holati (oxirgi 5 daqiqa)
+    (f.fr || []).filter((x) => x && x.u && x.u !== Store.d.uid && !Store.d.friends[x.u]).slice(0, 15).forEach((x) => {
+      Presence.check(x.u).then((p) => {
+        if (!p) return;
+        const av = $(`[data-ffu="${x.u}"] .ffav`); if (av) av.innerHTML = avOf(p);
+        const st = $('#ffs-' + x.u); if (st) st.innerHTML = `<span class="green">Onlayn</span> \u00B7 ${esc(p.rank || '')} \u00B7 ${p.points || 0} ball`;
+      }).catch(() => {});
+    });
+  }
+
   Views.friend = function (uid) {
     const f = Store.d.friends[uid];
+    const origName = f && f.name;
     if (!f) return go('friends');
     const hh = h2h(uid);
     const tot = hh.n || 1;
@@ -746,9 +780,11 @@
           ${row('Partiyalar', me.games, f.games || 0)}${row("G'alaba / Durang / Mag'lubiyat", `${me.w}/${me.dr}/${me.l}`, `${f.w || 0}/${f.dr || 0}/${f.l || 0}`)}
           ${row("O'zlashtirilgan debyut", me.openings, f.openings || 0)}${row('Yutuqlar', me.ach, f.ach || 0)}${row('Kunlik seriya', me.streak, f.streak || 0)}</table>
           <div class="small muted" style="margin-top:8px">Ma'lumot yangilangan: ${f.t ? new Date(f.t).toLocaleString() : '—'}</div></div>
+        ${friendsOfHtml(f, uid)}
         <div class="card"><h3>${ic('clock')} Birga o'ynalgan partiyalar</h3><div class="glist">${hh.games.length ? hh.games.slice(0, 12).map((g) => `<div class="gi" data-pg="${Store.d.games.indexOf(g)}"><span class="gico">${pieceSvg('K', g.color === 'b' ? 'b' : 'w')}</span>${g.result === 'w' ? '<span class="res-w">G‘alaba</span>' : g.result === 'l' ? '<span class="res-l">Mag‘lubiyat</span>' : '<span class="res-d">Durang</span>'}<span class="muted small">${Math.ceil((g.plies || 0) / 2)} yurish</span><span class="date">${new Date(g.t).toLocaleDateString()}</span></div>`).join('') : `<div class="empty small">${ic('pawn', 34)}Partiyalar yo'q</div>`}</div></div>
       </div>`;
     G.fx.countUp(view());
+    wireFriendsOf(f, uid);
     $('#back').onclick = () => go('friends');
     $('#rm').onclick = () => {
       const box = UI.modal(`<div class="ti">👋</div><h2>${esc(f.name)} do'stlardan o'chirilsinmi?</h2><div class="row" style="justify-content:center"><button class="btn warn" id="y">O'chirish</button><button class="btn" id="n">Bekor qilish</button></div>`);
@@ -758,6 +794,8 @@
     $$('[data-pg]').forEach((el) => el.onclick = () => { const g = Store.d.games[+el.dataset.pg]; if (g) go('analysis', { pgn: g.pgn, orient: g.color }); });
     pingFriend(uid).then((on) => {
       const fh = $(".friend-hero .ava"); const fu = Store.d.friends[uid]; if (fh && fu) fh.outerHTML = avOf(fu, "big online");
+      if (fu && fu.name !== origName && current() === 'friends' && $('.friend-hero')) return Views.friend(uid); // ism o'zgargan — sahifani to'liq yangilaymiz
+      const ffc = $('#ffcard'); if (ffc && fu) { ffc.outerHTML = friendsOfHtml(fu, uid); wireFriendsOf(fu, uid); }
       if (fu) { const h1 = $(".friend-hero h1"); if (h1) h1.textContent = fu.name; const tg = $(".friend-hero .tag"); if (tg) tg.textContent = fu.rank || ""; }
       const s = $('#fst'); if (s) s.innerHTML = on ? '<span class="on-dot"></span> <span class="green">Hozir onlayn</span>' : `Oflayn · oxirgi marta: ${f.seen ? new Date(f.seen).toLocaleString() : '—'}`;
       const b = $('#inv'); if (b) { b.disabled = !on; b.onclick = () => go('online', null) || setTimeout(() => { const x = $(`[data-inv="${uid}"]`); if (x) { x.disabled = false; x.click(); } }, 400); }
