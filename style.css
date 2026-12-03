@@ -776,3 +776,20 @@ body.light .promo .pc-promo svg [fill="var(--pf)"] { fill: #fff; }
 @media (max-width: 900px) { .bek-hero .bek-full { height: 92%; right: -4%; } }
 .app-bg .king-art { height: 70%; right: 2%; bottom: -6%; opacity: .32; filter: drop-shadow(0 0 80px rgba(255,255,255,.06)); }
 body.has-bg.glass .card, body.has-bg.glass .moves, body.has-bg.glass .coach { background: rgba(14,14,14,.72); }
+
+/* Ustoz BEK banneri: o'rtadagi bo'sh joyda gaplar va imkoniyatlar */
+.bek-mid { position: absolute; left: 44%; right: 22%; top: 50%; transform: translateY(-50%); z-index: 3; display: flex; flex-direction: column; gap: 14px; }
+.bek-say { display: flex; flex-direction: column; gap: 10px; }
+.bek-say .bubble { font-size: 14px; max-width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.bek-say .bubble.d2 { margin-left: 28px; }
+.bek-say .bubble img { width: 32px; height: 32px; }
+.bek-feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bek-feats > div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform .25s var(--ease), border-color .25s; }
+.bek-feats > div:hover { transform: translateY(-3px); border-color: rgba(46,232,111,.4); }
+.bek-feats .ic { color: var(--accent); margin-bottom: 2px; }
+.bek-feats b { font-size: 12.5px; line-height: 1.2; }
+.bek-feats small { font-size: 11px; color: var(--muted); }
+.bek-hero .bek-full { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12%), linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 12%), linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); mask-composite: intersect; }
+@media (max-width: 1350px) { .bek-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bek-mid { left: 47%; } }
+@media (max-width: 1180px) { .bek-mid { display: none; } }
+@media (min-width: 1181px) { .bek-hero .hero-txt { max-width: 40%; } .bek-hero .hero-txt h1 { font-size: 40px; } }

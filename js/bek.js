@@ -55,6 +55,16 @@
         <div class="hero-txt"><span class="tag">USTOZ</span><h1 style="margin-top:10px">Ustoz <em>BEK</em></h1>
           <p>Shaxsiy murabbiyingiz. BEK siz bilan partiya o'ynaydi, har bir yurishingizga baho beradi va o'zbek tilida tushuntiradi. O'rgan. O'sib bor. G'olib bo'l.</p>
           <button class="btn white big" data-hero-go="#bekset">BEK bilan o'ynash ${ic('arrow', 18)}</button></div>
+        <div class="bek-mid">
+          <div class="bek-say"><div class="bubble big light in" id="hsay1"><img src="${IMG('explain')}" alt="">Salom! Men — Ustoz BEK. Bugun birga nimani o'rganamiz?</div>
+            <div class="bubble big in d2" id="hsay2"><img src="${IMG('thumbs')}" alt="">Har bir yurishingni kuzatib, maslahat berib boraman.</div></div>
+          <div class="bek-feats">
+            <div>${ic('sparkle', 20)}<b>Har yurishga baho</b><small>10 xil daraja</small></div>
+            <div>${ic('chat', 20)}<b>O'zbekcha izoh</b><small>Nima uchun?</small></div>
+            <div>${ic('target', 20)}<b>3 xil kuch</b><small>Sizga moslab</small></div>
+            <div>${ic('bulb', 20)}<b>Maslahat</b><small>Qiyin paytda</small></div>
+          </div>
+        </div>
       </section>
       <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px" id="bekw">
         <div class="card" id="bekset"><h3>${ic('coach')} Yangi partiya</h3>
@@ -72,6 +82,19 @@
     $('#bstart').onclick = () => go('bekgame', Object.assign({}, bekCfg));
     if ($('#blast')) $('#blast').onclick = () => go('analysis', { pgn: s.last.pgn, orient: s.last.color });
     G.wireHero(); G.fx.countUp(view());
+    // bannerdagi BEK gaplari almashib turadi (jonli)
+    const lines = [['explain', SAY.start[0]], ['thumbs', SAY.best[0]], ['think', SAY.inaccuracy[0]], ['surprised', SAY.brilliant[1]], ['explain', SAY.mistake[0]], ['celebrate', SAY.win[1]], ['neutral', SAY.lose[0].replace('Mot! Bu safar men yutdim. ', '')]];
+    let li = 0;
+    const iv = setInterval(() => {
+      const el = $('#hsay' + (li % 2 ? 2 : 1));
+      if (!el) return clearInterval(iv);
+      const [face, text] = lines[li % lines.length];
+      el.classList.remove('in'); void el.offsetWidth;
+      el.innerHTML = `<img src="${IMG(face)}" alt="">${esc(text)}`;
+      el.classList.add('in');
+      li++;
+    }, 3200);
+    onCleanup(() => clearInterval(iv));
   };
 
   Views.bekgame = function (cfg) {
