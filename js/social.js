@@ -46,13 +46,29 @@
 
   // ---------------- Pochta qutisi: do'st oflayn bo'lsa ham so'rov yetib borsin (ntfy.sh, 12 soat saqlanadi) ----------------
   const MAIL = 'https://ntfy.sh/gmchess-inbox-';
+  let th = { src: null, url: null, img: null };
+  function avatarThumb() {
+    const src = Store.d.avatarImg;
+    if (!src) return null;
+    if (th.src === src && th.url) return th.url;
+    if (th.src !== src) { th = { src, url: null, img: new Image() }; th.img.src = src; }
+    if (!th.img.complete || !th.img.naturalWidth) return null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 48;
+      c.getContext('2d').drawImage(th.img, 0, 0, 48, 48);
+      th.url = c.toDataURL('image/jpeg', 0.6);
+    } catch (e) { th.url = null; }
+    return th.url;
+  }
   function lightProfile() {
-    // pochtaga faqat qisqa ma'lumot (4 KB chegarasi): rasm o'rniga emoji
+    // pochta/mavjudlik uchun qisqa ma'lumot (4 KB chegarasi): avatar 48 px nusxada
     const p = myProfile();
-    return { uid: p.uid, name: p.name, av: Store.d.avatarImg ? '\uD83D\uDE42' : p.av, img: false, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
+    const t = avatarThumb();
+    return { uid: p.uid, name: p.name, av: t || (Store.d.avatarImg ? '\uD83D\uDE42' : p.av), img: !!t, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
   }
   const Mail = {
     async send(uid, msg) {
+      if (Store.d.avatarImg && !avatarThumb() && th.img) { try { await th.img.decode(); } catch (e) { /* */ } if (msg.p) msg.p = lightProfile(); }
       const r = await fetch(MAIL + uid, { method: 'POST', body: JSON.stringify(msg) });
       if (!r.ok) throw new Error('mail ' + r.status);
       return true;
@@ -85,6 +101,29 @@
     },
   };
   G.Mail = Mail;
+
+  const PRES = 'https://ntfy.sh/gmchess-pres-';
+  const Presence = {
+    last: 0,
+    async beat(force) {
+      if (!Store.d.settings.presence || !navigator.onLine || document.hidden) return;
+      if (Date.now() - this.last < (force ? 30000 : 230000)) return;
+      this.last = Date.now();
+      if (Store.d.avatarImg && !avatarThumb() && th.img) { try { await th.img.decode(); } catch (e) { /* */ } }
+      try { await fetch(PRES + Store.d.uid, { method: 'POST', body: JSON.stringify({ t: 'pres', p: lightProfile() }) }); } catch (e) { this.last = 0; }
+    },
+    // do'stning oxirgi 5 daqiqadagi belgisi (bo'lsa — onlayn)
+    async check(uid) {
+      const r = await fetch(`${PRES}${uid}/json?poll=1&since=5m`);
+      if (!r.ok) throw new Error('pres');
+      const lines = (await r.text()).split('\n').filter(Boolean);
+      let last = null;
+      for (const ln of lines) { try { const ev = JSON.parse(ln); if (ev.event === 'message') last = ev; } catch (e) { /* */ } }
+      if (!last) return null;
+      try { const m = JSON.parse(last.message); return m && m.p ? Object.assign(m.p, { seenAt: last.time * 1000 }) : null; } catch (e) { return null; }
+    },
+  };
+  G.Presence = Presence;
 
   // ---------------- PeerJS: doimiy "mavjudlik" ulanishi ----------------
   const Net = {
@@ -243,14 +282,14 @@
         if (!(await Net.whenReady(6000))) throw new Error('noself');
         const c = Net.peer.connect(PRE_USER + uid, { reliable: true });
         conn = c; peer = Net.peer;
-        const to = setTimeout(() => { if (!closed) { teardown(); closed = false; lobby("Do'stingiz javob bermadi."); } }, 45000);
+        const to = setTimeout(() => { if (!closed) { teardown(); closed = false; lobby("Do'stingiz javob bermadi yoki tarmoq to'g'ridan-to'g'ri ulanishga ruxsat bermadi. Xona kodi orqali urinib ko'ring."); } }, 45000);
         c.on('open', () => c.send({ t: 'invite', p: myProfile(), color, time: onlineCfg.time, inc: onlineCfg.inc }));
         c.on('data', (m) => {
           if (!m) return;
           if (m.t === 'invite-ok') { clearTimeout(to); c.off('data'); play(color, m.p, onlineCfg.time, onlineCfg.inc, true); }
           if (m.t === 'invite-no') { clearTimeout(to); teardown(); closed = false; lobby(`${esc(f.name)} taklifni rad etdi.`); }
         });
-        c.on('error', () => { clearTimeout(to); teardown(); closed = false; lobby("Do'stingizga ulanib bo'lmadi."); });
+        c.on('error', () => { clearTimeout(to); teardown(); closed = false; lobby("Do'stingizga ulanib bo'lmadi (tarmoq to'sgan bo'lishi mumkin). Xona kodi orqali urinib ko'ring."); });
       } catch (e) { lobby("Uzr, afsuski internet bilan aloqa yo'q."); }
     }
 
@@ -535,12 +574,24 @@
   async function pingFriend(uid) {
     const c = pingCache[uid];
     if (c && Date.now() - c.t < 20000) return c.on;
+    let on = false;
     try {
-      const m = await Net.ask(uid, { t: 'ping' }, 6000);
-      if (m && m.t === 'pong' && m.p) { Store.d.friends[uid] = Object.assign(Store.d.friends[uid] || {}, m.p, { seen: Date.now() }); Store.save(); }
-      pingCache[uid] = { t: Date.now(), on: true };
-      return true;
-    } catch (e) { pingCache[uid] = { t: Date.now(), on: false }; return false; }
+      const p = await Presence.check(uid);
+      if (p && p.uid === uid) {
+        on = true;
+        const f = Store.d.friends[uid] || {};
+        // to'liq rasm bo'lsa, kichik nusxa bilan almashtirmaymiz
+        if (f.img && f.av && f.av.length > (p.av || '').length && !p.img) { delete p.av; delete p.img; }
+        Store.d.friends[uid] = Object.assign(f, p, { seen: p.seenAt || Date.now() });
+        Store.save();
+      }
+    } catch (e) { /* HTTP ishlamadi */ }
+    // to'g'ridan-to'g'ri ulanish ham urinib ko'riladi (to'liq avatar va yangi statistika uchun)
+    Net.ask(uid, { t: 'ping' }, 6000).then((m) => {
+      if (m && m.t === 'pong' && m.p) { Store.d.friends[uid] = Object.assign(Store.d.friends[uid] || {}, m.p, { seen: Date.now() }); Store.save(); pingCache[uid] = { t: Date.now(), on: true }; }
+    }).catch(() => {});
+    pingCache[uid] = { t: Date.now(), on };
+    return on;
   }
   async function sendFriendReq(code) {
     const uid = normCode(code);
@@ -614,6 +665,7 @@
       const dot = $('#fd-' + f.uid); if (dot) { dot.classList.toggle('on', on); dot.title = on ? 'Onlayn' : 'Oflayn'; }
       const s = $('#fs-' + f.uid); const ff = Store.d.friends[f.uid];
       if (s && ff) s.innerHTML = `${on ? '<span class="green">Onlayn</span>' : 'Oflayn'} · ${esc(ff.rank || '')} · ${ff.points || 0} ball`;
+      const item = $(`.fitem[data-f="${f.uid}"] .ava`); if (item && ff) item.outerHTML = avOf(ff);
     }));
   };
 
@@ -659,6 +711,7 @@
     };
     $$('[data-pg]').forEach((el) => el.onclick = () => { const g = Store.d.games[+el.dataset.pg]; if (g) go('analysis', { pgn: g.pgn, orient: g.color }); });
     pingFriend(uid).then((on) => {
+      const fh = $(".friend-hero .ava"); const fu = Store.d.friends[uid]; if (fh && fu) fh.outerHTML = avOf(fu, "big online");
       const s = $('#fst'); if (s) s.innerHTML = on ? '<span class="on-dot"></span> <span class="green">Hozir onlayn</span>' : `Oflayn · oxirgi marta: ${f.seen ? new Date(f.seen).toLocaleString() : '—'}`;
       const b = $('#inv'); if (b) { b.disabled = !on; b.onclick = () => go('online', null) || setTimeout(() => { const x = $(`[data-inv="${uid}"]`); if (x) { x.disabled = false; x.click(); } }, 400); }
     });
@@ -731,6 +784,10 @@
     if (prevReady) prevReady();
     setTimeout(() => Net.start(), 1500);
     setTimeout(() => Mail.check(), 2500);
+    avatarThumb();
+    setTimeout(() => Presence.beat(true), 3000);
+    setInterval(() => Presence.beat(), 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Presence.beat(true); });
     setInterval(() => Mail.check(), 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) Mail.check(); });
     window.addEventListener('online', () => { Net.start(); Mail.check(); });

@@ -1570,7 +1570,7 @@
     $('#avup').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;
-      try { d.avatarImg = await shrinkImage(f, 192); Store.save(); UI.refreshSide(); Views.profile(); UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
+      try { d.avatarImg = await shrinkImage(f, 192); Store.save(); UI.refreshSide(); Views.profile(); if (GM.Presence) { GM.Presence.last = 0; GM.Presence.beat(true); } UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
       catch (err) { UI.toast("Rasmni o'qib bo'lmadi", 'Boshqa rasm tanlang', '⚠'); }
     };
     const del = $('#avdel');
