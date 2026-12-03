@@ -19,7 +19,12 @@
     <linearGradient id="hgLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d9d9d6"/><stop offset="1" stop-color="#9a9a96"/></linearGradient>
     <linearGradient id="bdgShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
   </defs>`;
-  const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${grads}${Object.keys(P).map((k) => `<symbol id="p-${k}" viewBox="0 0 100 100">${P[k]}</symbol>`).join('')}</svg>`;
+  // Taxta uchun har bir rangga alohida belgi — ranglar to'g'ridan-to'g'ri yozilgan
+  // (ba'zi brauzerlar <use> ichida CSS o'zgaruvchilarini qo'llamaydi va figuralar bir xil rangda chiqardi)
+  const COL = { w: ['#f6f6f3', '#0b0b0b'], b: ['#141414', '#8c8c8c'] };
+  const paint = (str, c) => str.split('var(--pf)').join(COL[c][0]).split('var(--ps)').join(COL[c][1]);
+  const sym = (id, body) => `<symbol id="${id}" viewBox="0 0 100 100">${body}</symbol>`;
+  const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${grads}${Object.keys(P).map((k) => sym('p-' + k, P[k]) + sym('p-w-' + k, paint(P[k], 'w')) + sym('p-b-' + k, paint(P[k], 'b'))).join('')}</svg>`;
   function inject() {
     if (document.getElementById('p-K')) return;
     const d = document.createElement('div');
