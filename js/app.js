@@ -225,6 +225,7 @@
     $('#bell-panel').classList.add('hidden');
     const navKey = { opening: 'openings', game: 'play', puzzle: 'puzzles', master: 'masters', friend: 'friends', newsround: 'news', bekgame: 'coach' }[v] || v;
     current = navKey;
+    if (window.onNavigate) { try { window.onNavigate(navKey); } catch (e) { /* */ } }
     $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.v === navKey));
     $$('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.v === navKey || (a.dataset.v === '_menu' && !TABS.some((t) => t[0] === navKey))));
     view().scrollTop = 0;

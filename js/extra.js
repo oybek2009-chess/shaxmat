@@ -322,4 +322,34 @@
     const ach = $$('.card', v).find((c) => /Yutuqlar \(/.test(c.textContent));
     if (ach) ach.outerHTML = `<div class="card row" style="justify-content:space-between"><div><h3 style="margin:0">${ic('achievement')} Yutuqlar</h3><div class="small muted" style="margin-top:6px">${Object.keys(Store.d.ach).length}/${ACH.length} ta qo'lga kiritildi</div></div><button class="btn pri" onclick="go('achievements')">Ko'rish ${ic('arrow', 14)}</button></div>`;
   };
+
+  // ---------------- Telegram Mini App (@GM_CHESS_bot ichida ochilganda) ----------------
+  const inTelegram = /tgWebApp/.test(location.hash + location.search) || !!window.TelegramWebviewProxy || /Telegram/i.test(navigator.userAgent);
+  function setupTelegram() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || !tg.initData) return;
+    document.body.classList.add('in-tg');
+    try { tg.ready(); tg.expand(); } catch (e) { /* */ }
+    try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) { /* pastga surganda ilova yopilmasin */ }
+    const paint = () => {
+      const c = Store.d.settings.light ? '#f3f3f1' : '#0a0a0a';
+      try { tg.setHeaderColor(c); tg.setBackgroundColor(c); if (tg.setBottomBarColor) tg.setBottomBarColor(c); } catch (e) { /* */ }
+    };
+    paint();
+    const tb = document.getElementById('theme-btn'); if (tb) tb.addEventListener('click', () => setTimeout(paint, 50));
+    // ism: Telegram profilidan (agar hali o'zgartirilmagan bo'lsa)
+    const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (u && Store.d.name === "O'yinchi") {
+      Store.d.name = [u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 24) || Store.d.name;
+      Store.save(); UI.refreshSide();
+    }
+    // "Orqaga" tugmasi: bosh sahifadan boshqa joyda ko'rinadi
+    window.onNavigate = (v) => { try { if (v && v !== 'home') tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) { /* */ } };
+    try { tg.BackButton.onClick(() => { UI.closeModal(); go('home'); }); } catch (e) { /* */ }
+  }
+  const prevReadyTg = window.onAppReady;
+  window.onAppReady = function () {
+    if (prevReadyTg) prevReadyTg();
+    if (inTelegram) G.loadScript('https://telegram.org/js/telegram-web-app.js').then(setupTelegram).catch(() => {});
+  };
 })();
