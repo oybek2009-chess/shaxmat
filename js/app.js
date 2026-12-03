@@ -1657,7 +1657,16 @@
     Api.ping();
     setInterval(() => { if (Api.mode === 'server') fetch('api/ping').catch(() => {}); }, 20000);
     Store.checkDays();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      // yangi versiya chiqsa — ilova o'zi bir marta qayta yuklanadi
+      const hadCtrl = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+        r.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
+      }).catch(() => {});
+    }
     if (window.onAppReady) window.onAppReady();
     go(/xona=/i.test(location.hash) ? 'online' : /dost=/i.test(location.hash) ? 'friends' : 'home');
   }

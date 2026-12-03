@@ -1,7 +1,8 @@
 // GM CHESS — offline ishlash uchun service worker
 // Yengil o'rnatish: faqat ilova qobig'i oldindan saqlanadi.
 // Stockfish (1.8 MB), onlayn kutubxona va BEK rasmlari birinchi ishlatilganda keshga tushadi.
-const VERSION = 'gm-v5';
+// VERSION har joylashda (tools/deploy.ps1) avtomatik yangilanadi.
+const VERSION = 'gm-2612032142';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/pieces.js', 'js/pieces3d.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js',
@@ -11,7 +12,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // brauzer keshini chetlab o'tib, serverdan yangi nusxani olamiz
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -21,9 +23,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
-  // Avval tarmoq (yangilanishlar uchun), bo'lmasa kesh
+  // Avval tarmoq — har doim serverdan tekshirib (brauzerning 10 daqiqalik keshisiz), bo'lmasa offline kesh
+  const req = e.request.mode === 'navigate' ? new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(e.request, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request).then((r) => {
+    fetch(req).then((r) => {
       if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
