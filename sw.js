@@ -1,7 +1,7 @@
 // GM CHESS — offline ishlash uchun service worker
 // Yengil o'rnatish: faqat ilova qobig'i oldindan saqlanadi.
 // Stockfish (1.8 MB), onlayn kutubxona va BEK rasmlari birinchi ishlatilganda keshga tushadi.
-const VERSION = 'gm-v4';
+const VERSION = 'gm-v5';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/pieces.js', 'js/pieces3d.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js',
