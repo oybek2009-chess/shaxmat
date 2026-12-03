@@ -60,8 +60,23 @@
         Board._wired = true;
         window.addEventListener('pointermove', (e) => { if (Board.active && Board.active.drag) Board.active._move(e); }, { passive: false });
         window.addEventListener('pointerup', (e) => { if (Board.active) Board.active._up(e); });
+        // Alt+Tab, oyna yopilishi yoki sensor bekor qilinsa — sudrash to'xtatiladi (figura nusxasi qotib qolmaydi)
+        const cancel = () => { if (Board.active) Board.active.cancelDrag(); Board.cleanGhosts(); };
+        window.addEventListener('pointercancel', cancel);
+        window.addEventListener('blur', cancel);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
       }
     }
+
+    cancelDrag() {
+      const d = this.drag;
+      this.drag = null;
+      if (!d) return;
+      if (d.ghost) d.ghost.remove();
+      if (d.pc) d.pc.style.opacity = '';
+    }
+
+    static cleanGhosts() { document.querySelectorAll('.piece.ghost').forEach((g) => g.remove()); }
 
     // ekran katagi (0..63, chapdan-yuqoridan) -> taxta katagi
     _cellToSq(i) {
@@ -178,6 +193,8 @@
 
     _down(e) {
       if (!this.chess) return;
+      if (this.drag) this.cancelDrag();
+      Board.cleanGhosts();
       const s = this._sqAt(e.clientX, e.clientY);
       if (s < 0) return;
       if (e.button === 2) { this._rdown = s; return; }

@@ -217,6 +217,8 @@
   let current = 'home';
   function go(v, arg) {
     cleanup.forEach((f) => { try { f(); } catch (e) { /* */ } });
+    if (Board.active) Board.active.cancelDrag();
+    Board.cleanGhosts();
     cleanup = [];
     UI.closeModal();
     document.body.classList.remove('drawer');

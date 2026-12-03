@@ -764,3 +764,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 /* sudralayotgan figura aynan sichqoncha/barmoq ostida bo'lsin (foizli chekka ekran kengligidan hisoblanardi) */
 .piece.ghost { margin: 0 !important; transform: scale(1.12); transform-origin: center; }
 .piece.ghost.set-g { transform: scale(1.3); }
+
+/* Qora hero figuralari: gradient CSS o'zgaruvchisisiz (ba'zi brauzerlar url() ni o'zgaruvchidan o'qimaydi) */
+.hero-art .pc-big.k svg [fill="var(--pf)"], .side-art svg [fill="var(--pf)"], .promo .pc-promo svg [fill="var(--pf)"], .bg-king svg [fill="var(--pf)"] { fill: url(#hgDark); }
+.hero-art .pc-big.w svg [fill="var(--pf)"] { fill: url(#hgLight); }
+body.light .promo .pc-promo svg [fill="var(--pf)"] { fill: #fff; }
