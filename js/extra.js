@@ -42,7 +42,7 @@
     }
     document.body.classList.toggle('has-bg', s.bg && s.bg !== 'none');
   }
-  // rasmni kichraytirib JPEG blob qilish (telefon xotirasi uchun ~150 KB)
+  // rasmni kichraytirib JPEG blob qilish (yuqori sifat, 2560 px gacha)
   function shrinkToBlob(file, max) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -52,7 +52,7 @@
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(img.src);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.82);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.9);
       };
       img.onerror = reject;
       img.src = URL.createObjectURL(file);
@@ -196,7 +196,7 @@
           <div class="card"><h3>${ic('image')} Ilova foni</h3>
             <div class="bg-grid">${BGS.map(([k, n]) => `<button class="bg-tile bg-${k} ${s.bg === k ? 'on' : ''}" data-bg="${k}">${k === 'king' ? `<div class="king-art">${(window.piece3dSvg || window.pieceSvg)('K', 'b')}</div>` : ''}<span>${n}</span></button>`).join('')}
               <label class="bg-tile bg-upload ${s.bg === 'custom' ? 'on' : ''}">${ic('upload', 22)}<span>O'z rasmim</span><input type="file" id="bgup" accept="image/*" hidden></label></div>
-            <p class="small muted" style="margin:12px 0 0">Yuklangan rasm qurilmangizda saqlanadi va avtomatik kichraytiriladi (~150 KB).</p></div>`;
+            <p class="small muted" style="margin:12px 0 0">5 MB gacha rasm yuklash mumkin. Rasm qurilmangizda yuqori sifatda (2560 piksel gacha) saqlanadi.</p></div>`;
       } else if (setTab === 'online') {
         h = `<div class="card mb"><h3>${ic('friends')} Do'stlar</h3>
             ${tog('presence', "Do'stlarim meni onlayn ko'rsin", "Ilova ochiq bo'lganda do'stlaringiz sizni ko'radi va o'yinga taklif qila oladi")}
@@ -226,7 +226,8 @@
       const up = $('#bgup', el);
       if (up) up.onchange = async (e) => {
         const f = e.target.files[0]; if (!f) return;
-        try { const blob = await shrinkToBlob(f, 1600); await DB.set('bg', blob); s.bg = 'custom'; save(); render(); UI.toast('Fon yangilandi', "Rasmingiz o'rnatildi", '🖼'); }
+        if (f.size > 5 * 1024 * 1024) { UI.toast('Rasm juda katta', '5 MB gacha rasm tanlang', '⚠'); return; }
+        try { const blob = await shrinkToBlob(f, 2560); await DB.set('bg', blob); s.bg = 'custom'; save(); render(); UI.toast('Fon yangilandi', "Rasmingiz o'rnatildi", '🖼'); }
         catch (err) { UI.toast("Rasmni o'qib bo'lmadi", 'Boshqa rasm tanlang', '⚠'); }
       };
       const cp = $('#cpuid', el); if (cp) cp.onclick = () => navigator.clipboard.writeText(Store.d.uid).then(() => UI.toast('Nusxalandi', Store.d.uid, '📋'));

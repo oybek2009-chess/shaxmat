@@ -37,7 +37,7 @@
         const s = Math.min(img.width, img.height);
         c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
         URL.revokeObjectURL(img.src);
-        resolve(c.toDataURL('image/jpeg', 0.82));
+        resolve(c.toDataURL('image/jpeg', 0.9));
       };
       img.onerror = reject;
       img.src = URL.createObjectURL(file);
@@ -1570,7 +1570,8 @@
     $('#avup').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;
-      try { d.avatarImg = await shrinkImage(f, 192); Store.save(); UI.refreshSide(); Views.profile(); if (GM.Presence) { GM.Presence.last = 0; GM.Presence.beat(true); } UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
+      if (f.size > 5 * 1024 * 1024) { UI.toast('Rasm juda katta', '5 MB gacha rasm tanlang', '⚠'); return; }
+      try { d.avatarImg = await shrinkImage(f, 512); Store.save(); UI.refreshSide(); Views.profile(); if (GM.Presence) { GM.Presence.last = 0; GM.Presence.beat(true); } UI.toast('Avatar yangilandi', 'Rasmingiz saqlandi', '🖼'); }
       catch (err) { UI.toast("Rasmni o'qib bo'lmadi", 'Boshqa rasm tanlang', '⚠'); }
     };
     const del = $('#avdel');
