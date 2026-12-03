@@ -1,4 +1,4 @@
-// Shaxmat Akademiyasi — asosiy ilova (premium qora-oq dizayn)
+// GM CHESS — asosiy ilova (premium qora-oq dizayn)
 (function () {
   'use strict';
   const $ = (s, el) => (el || document).querySelector(s);
@@ -83,7 +83,7 @@
   function coachBox(el, cls, title, text, thinking) {
     el.className = 'coach flash' + (cls ? ' c-' + cls : '') + (thinking ? ' thinking' : '');
     const c = CLASSES[cls];
-    const badge = c ? `<span class="cico" style="background:${c.color}">${cls === 'best' ? '★' : cls === 'book' ? 'B' : c.icon.length <= 2 ? c.icon : '✓'}</span>` : '';
+    const badge = c ? `<span class="cico">${window.badgeSvg(cls)}</span>` : '';
     el.innerHTML = `<div class="hd">${badge}${esc(title || '')}</div><div>${text || ''}</div>`;
     void el.offsetWidth;
   }
@@ -97,15 +97,20 @@
       if (!m) return '<div></div>';
       const c = m.cls && CLASSES[m.cls];
       const show = c && !['excellent', 'good'].includes(m.cls);
-      const badge = show ? `<i style="background:${c.color}">${m.cls === 'best' ? '★' : m.cls === 'book' ? 'B' : c.icon}</i>` : '';
+      const badge = show ? `<i class="mb">${window.badgeSvg(m.cls)}</i>` : '';
       return `<div class="m${k === cur ? ' cur' : ''}" data-k="${k}">${fig(m.san)} ${badge}</div>`;
     };
     if (startTurn === 'b' && moves.length) { html += `<div class="n">${full}.</div><div class="m muted">…</div>${cell(0)}`; i = 1; full++; }
     for (; i < moves.length; i += 2) { html += `<div class="n">${full}.</div>${cell(i)}${cell(i + 1)}`; full++; }
     el.innerHTML = html || '<div class="muted small" style="grid-column:1/-1;padding:10px">Hali yurish yo‘q</div>';
     $$('.m[data-k]', el).forEach((x) => x.addEventListener('click', () => onClick && onClick(+x.dataset.k)));
+    // faqat yurishlar ro'yxatini suramiz (butun sahifani emas!)
     const c = $('.m.cur', el);
-    if (c) c.scrollIntoView({ block: 'nearest' });
+    if (c) {
+      const top = el === c.offsetParent ? c.offsetTop : c.offsetTop - el.offsetTop, bot = top + c.offsetHeight;
+      if (top < el.scrollTop) el.scrollTop = top - 6;
+      else if (bot > el.scrollTop + el.clientHeight) el.scrollTop = bot - el.clientHeight + 6;
+    } else if (moves.length) el.scrollTop = el.scrollHeight;
   }
 
   function evalBar(el, score, turn, orient) {
@@ -200,11 +205,13 @@
 
   // ---------------- navigatsiya ----------------
   const NAV = [
-    ['home', 'home', 'Bosh sahifa'], ['openings', 'book', 'Debyutlar'], ['play', 'play', "O'ynash"], ['online', 'users', "Onlayn o'yin"], ['puzzles', 'puzzle', 'Masalalar'],
-    ['masters', 'crown', 'GM partiyalari'], ['analysis', 'analysis', 'Tahlil'], ['stats', 'stats', 'Statistika'], ['chesscom', 'globe', 'Chess.com'],
-    ['profile', 'trophy', 'Profil va yutuqlar'], ['settings', 'settings', 'Sozlamalar'],
+    ['home', 'home', 'Bosh sahifa'], ['play', 'play', "O'ynash"], ['coach', 'coach', 'Ustoz BEK'], ['online', 'users', "Onlayn o'yin"],
+    ['friends', 'friends', "Do'stlar"], ['puzzles', 'puzzle', 'Masalalar'], ['openings', 'book', 'Debyutlar'], ['masters', 'crown', 'GM partiyalari'],
+    ['news', 'news', 'Yangiliklar'], ['analysis', 'analysis', 'Tahlil'], ['leaderboard', 'leaderboard', 'Reyting'], ['stats', 'stats', 'Statistika'],
+    ['achievements', 'achievement', 'Yutuqlar'], ['chesscom', 'globe', 'Chess.com'], ['profile', 'user', 'Profil'], ['feedback', 'feedback', 'Talab va taklif'],
+    ['settings', 'settings', 'Sozlamalar'],
   ];
-  const TABS = [['home', 'home', 'Bosh'], ['openings', 'book', 'Debyut'], ['play', 'play', "O'ynash"], ['puzzles', 'puzzle', 'Masala'], ['_menu', 'menu', "Ko'proq"]];
+  const TABS = [['home', 'home', 'Bosh'], ['play', 'play', "O'ynash"], ['puzzles', 'puzzle', 'Masala'], ['friends', 'friends', "Do'stlar"], ['_menu', 'menu', "Ko'proq"]];
   let cleanup = [];
   function onCleanup(fn) { cleanup.push(fn); }
   let current = 'home';
@@ -214,7 +221,7 @@
     UI.closeModal();
     document.body.classList.remove('drawer');
     $('#bell-panel').classList.add('hidden');
-    const navKey = { opening: 'openings', game: 'play', puzzle: 'puzzles', master: 'masters' }[v] || v;
+    const navKey = { opening: 'openings', game: 'play', puzzle: 'puzzles', master: 'masters', friend: 'friends', newsround: 'news', bekgame: 'coach' }[v] || v;
     current = navKey;
     $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.v === navKey));
     $$('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.v === navKey || (a.dataset.v === '_menu' && !TABS.some((t) => t[0] === navKey))));
@@ -313,7 +320,7 @@
     const achShow = ACH.slice().sort((a, b) => (d.ach[b.id] ? 1 : 0) - (d.ach[a.id] ? 1 : 0)).slice(0, 4);
     view().innerHTML = `
       <div class="home-top">
-        <div style="position:relative">${hero(Object.assign({ id: 'hero1', badge: '♙ Shaxmat Akademiyasi' }, slides[0], { ctaWhite: true }))}<div class="hero-dots">${slides.map((s, i) => `<i data-s="${i}" class="${i ? '' : 'on'}"></i>`).join('')}</div></div>
+        <div style="position:relative">${hero(Object.assign({ id: 'hero1', badge: '♔ GM CHESS' }, slides[0], { ctaWhite: true }))}<div class="hero-dots">${slides.map((s, i) => `<i data-s="${i}" class="${i ? '' : 'on'}"></i>`).join('')}</div></div>
         <div class="card pcard">
           <span class="crown-bg">${ic('crown', 120)}</span>
           <div class="row" style="gap:16px;flex-wrap:nowrap">
@@ -355,7 +362,7 @@
       si = i;
       const host = $('#hero1');
       if (!host) return;
-      host.outerHTML = hero(Object.assign({ id: 'hero1', badge: '♙ Shaxmat Akademiyasi', ctaWhite: true }, slides[i]));
+      host.outerHTML = hero(Object.assign({ id: 'hero1', badge: '♔ GM CHESS', ctaWhite: true }, slides[i]));
       $$('.hero-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
       wireHero();
     };
@@ -449,11 +456,12 @@
     view().innerHTML = `
       <div class="row mb"><button class="btn sm ghost" id="back">${ic('back', 16)} Debyutlar</button><h2 style="margin:0">${esc(o.name)}</h2><span class="chip">${esc(o.eco)}</span><span class="chip on">${o.side === 'w' ? '♔ Oqlar' : '♚ Qoralar'}</span></div>
       <div class="play">
-        <div class="board-col"><div class="board-area" id="bd"></div></div>
+        <div class="board-col"><div class="board-stack"><div class="board-area" id="bd"></div>
+          <div class="ctrl" id="lnav"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn pri" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button></div>
+        </div></div>
         <div class="panel">
           <div class="seg" id="mseg"><button data-m="learn" class="on g">${ic('eye', 16)} O‘rganish</button><button data-m="practice">${ic('target', 16)} Mashq</button></div>
           <div class="coach" id="coach"></div>
-          <div class="ctrl" id="lnav"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn pri" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button></div>
           <div class="moves" id="mv"></div>
           <div class="card"><h3>${ic('bulb', 18)} G'oyalar</h3><ul class="ideas">${o.ideas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
           <h3 style="margin-top:14px">${ic('shield', 18)} Ko'p uchraydigan xatolar</h3><ul class="ideas">${(o.mistakes || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -536,7 +544,7 @@
       coachBox(coach, null, 'Tekshirilmoqda...', '', true);
       let text, cls = 'wrong', title = "Asosiy yo'l emas";
       try {
-        const pre = await Api.analyze(fenBefore, { movetime: 300 });
+        const pre = await Api.analyze(fenBefore, { movetime: 300, multipv: 2 });
         const st = new Chess(m.fenAfter).status();
         const post = st.over ? null : await Api.analyze(m.fenAfter, { movetime: 300 });
         const ev = Coach.evaluateMove({ fen: fenBefore, analysis: pre }, m, post, { ply: idx, history: g.history() });
@@ -693,9 +701,10 @@
         </div>
         <div class="panel">
           <div class="coach" id="coach"></div>
-          <div class="tools">
+          <div class="tools ${local ? 'five' : ''}">
             ${local ? '' : `<button class="btn" id="hint">${ic('bulb')}<span>Maslahat</span></button>`}
             <button class="btn" id="undo">${ic('undo')}<span>Orqaga</span></button>
+            ${local ? `<button class="btn ${cfg.autoflip ? 'pri' : ''}" id="aflip">${ic('refresh')}<span>Avto-aylantirish</span></button>` : ''}
             <button class="btn" id="flip">${ic('flip')}<span>Aylantirish</span></button>
             <button class="btn warn" id="resign">${ic('flag')}<span>Taslim</span></button>
           </div>
@@ -708,6 +717,17 @@
     const coach = $('#coach');
     coachBox(coach, null, 'O‘yin boshlandi!', local ? 'Oqlar birinchi yuradi. Omad!' : `Siz ${color === 'w' ? 'oqlar' : 'qoralar'} bilan o'ynaysiz. ${cfg.coach ? 'Har bir yurishingizga izoh beraman.' : ''} Omad!`);
 
+    function tickClocks() {
+      // faqat soat raqamlarini yangilaymiz (butun panelni qayta chizmasdan — FPS uchun)
+      const fmt = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+      const top = board.orientation === 'w' ? 'b' : 'w';
+      [['#ptop', top], ['#pbot', top === 'w' ? 'b' : 'w']].forEach(([sel, c]) => {
+        const el = $(sel + ' .clock'); if (!el) return;
+        el.textContent = fmt(clock[c]);
+        el.classList.toggle('run', clock.started && !over && g.turn === c);
+        el.classList.toggle('low', clock[c] < 20000);
+      });
+    }
     function players() {
       const top = board.orientation === 'w' ? 'b' : 'w', bot = opp(top);
       const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -726,7 +746,7 @@
       }, startTurn, startFull);
     }
     function analyze(f) {
-      if (!cache.has(f)) cache.set(f, Api.analyze(f, { movetime: 350, chess960: c960 }).catch(() => null));
+      if (!cache.has(f)) cache.set(f, Api.analyze(f, { movetime: 350, multipv: 2, chess960: c960 }).catch(() => null));
       return cache.get(f);
     }
     function setEval(f) {
@@ -838,6 +858,12 @@
     $('#back').onclick = () => go('play');
     $('#new').onclick = () => go('play');
     $('#flip').onclick = () => { board.flip(); players(); setEval(g.fen()); };
+    if ($('#aflip')) $('#aflip').onclick = () => {
+      cfg.autoflip = !cfg.autoflip; playCfg.autoflip = cfg.autoflip;
+      $('#aflip').classList.toggle('pri', cfg.autoflip);
+      UI.toast(cfg.autoflip ? 'Avto-aylantirish yoqildi' : 'Avto-aylantirish o\u2018chirildi', cfg.autoflip ? 'Taxta har yurishdan keyin aylanadi' : 'Taxta joyida turadi', '\u21C5');
+      if (cfg.autoflip) { board.setOrientation(g.turn); players(); }
+    };
     $('#anal').onclick = () => go('analysis', { pgn: g.pgn({ White: names.w.name, Black: names.b.name }), orient: board.orientation });
     $('#resign').onclick = () => {
       if (over || !g.history().length) return go('play');
@@ -876,7 +902,7 @@
         clock[g.turn] -= now - clock.last;
         clock.last = now;
         if (clock[g.turn] <= 0) { clock[g.turn] = 0; finish(g.turn === 'w' ? '0-1' : '1-0', 'vaqt'); }
-        players();
+        tickClocks();
       }, 200);
       onCleanup(() => clearInterval(iv));
     }
@@ -1093,305 +1119,14 @@
     }
   };
 
-  // ================= ONLAYN O'YIN (xona kodi, WebRTC/PeerJS) =================
   function loadScript(src) {
     return new Promise((res, rej) => {
       if ($(`script[src="${src}"]`)) return res();
-      const s = document.createElement('script');
-      s.src = src; s.onload = res; s.onerror = rej;
-      document.head.appendChild(s);
+      const sc = document.createElement('script');
+      sc.src = src; sc.onload = res; sc.onerror = rej;
+      document.head.appendChild(sc);
     });
   }
-  const PEER_PREFIX = 'shaxmat-akademiya-v1-';
-  const genCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-  let onlineCfg = { color: 'r', time: 5, inc: 0 };
-
-  Views.online = function (arg) {
-    let peer = null, conn = null, state = 'lobby', closed = false;
-    const hashCode = (location.hash.match(/xona=([A-Z0-9]{6})/i) || [])[1];
-    if (hashCode) history.replaceState(null, '', location.pathname);
-    const me = () => ({ name: Store.d.name, av: Store.d.avatarImg || Store.d.avatar, img: !!Store.d.avatarImg, frame: Store.d.frame || 'none' });
-    const times = [[0, 0, 'Vaqtsiz'], [3, 2, '3+2'], [5, 0, '5+0'], [10, 0, '10+0'], [15, 10, '15+10']];
-
-    function teardown() {
-      closed = true;
-      try { if (conn) conn.close(); } catch (e) { /* */ }
-      try { if (peer) peer.destroy(); } catch (e) { /* */ }
-      conn = null; peer = null;
-    }
-    onCleanup(teardown);
-
-    function lobby(msg) {
-      state = 'lobby';
-      view().innerHTML = `
-        ${hero({ title: 'Onlayn <em>bellashuv</em>', sub: "Do'stingiz bilan ikki xil qurilmada o'ynang. Ro'yxatdan o'tish shart emas — xona oching va kodni do'stingizga yuboring.", art: 'knight', sm: true })}
-        ${msg ? `<div class="card mb" style="border-color:rgba(240,84,79,.4)">${ic('x', 16)} ${msg}</div>` : ''}
-        <div class="grid g2">
-          <div class="card"><h3>${ic('plus')} Xona ochish</h3>
-            <div class="field"><label>Sizning rangingiz</label><div class="seg" data-k="color"><button data-v="w">♔ Oq</button><button data-v="b">♚ Qora</button><button data-v="r">${ic('dice', 15)} Tasodifiy</button></div></div>
-            <div class="field"><label>Vaqt nazorati</label><div class="seg" data-k="time">${times.map(([t, i, n]) => `<button data-v="${t},${i}">${n}</button>`).join('')}</div></div>
-            <button class="btn pri big" id="host" style="width:100%">${ic('users', 18)} Xona ochish</button></div>
-          <div class="card"><h3>${ic('arrow')} Xonaga kirish</h3>
-            <p class="muted small" style="line-height:1.6">Do'stingiz yuborgan 6 belgili kodni kiriting.</p>
-            <input id="code" maxlength="6" placeholder="Masalan: K7QX2M" value="${esc(hashCode || '')}" style="width:100%;font-size:26px;letter-spacing:8px;text-align:center;text-transform:uppercase;font-weight:800;margin-bottom:14px">
-            <button class="btn white big" id="join" style="width:100%">${ic('play', 18)} Kirish</button></div>
-        </div>
-        <div class="card" style="margin-top:16px"><h3>${ic('bulb')} Qanday ishlaydi?</h3><ul class="ideas">
-          <li>Bir o'yinchi "Xona ochish"ni bosadi va kodni (yoki havolani) do'stiga yuboradi.</li>
-          <li>Ikkinchi o'yinchi o'z qurilmasida kodni kiritadi — o'yin darhol boshlanadi.</li>
-          <li>Ikkala qurilma ham internetga ulangan bo'lishi kerak. Ulanish to'g'ridan-to'g'ri qurilmalar orasida bo'ladi.</li>
-          <li>Partiyalar statistikangizga yoziladi va keyin Stockfish bilan tahlil qilish mumkin.</li></ul></div>`;
-      const sync = () => $$('.seg[data-k]').forEach((row) => $$('button', row).forEach((b) => {
-        const on = row.dataset.k === 'time' ? b.dataset.v === `${onlineCfg.time},${onlineCfg.inc}` : b.dataset.v === onlineCfg.color;
-        b.classList.toggle('on', on); b.classList.toggle('g', on);
-      }));
-      $$('.seg[data-k] button').forEach((b) => b.onclick = () => {
-        if (b.parentElement.dataset.k === 'time') { const [t, i] = b.dataset.v.split(',').map(Number); onlineCfg.time = t; onlineCfg.inc = i; }
-        else onlineCfg.color = b.dataset.v;
-        sync();
-      });
-      sync();
-      $('#host').onclick = host;
-      $('#join').onclick = () => join($('#code').value.trim().toUpperCase());
-      $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join($('#code').value.trim().toUpperCase()); });
-      wireHero();
-      if (hashCode && arg !== 'nojoin') { arg = 'nojoin'; join(hashCode.toUpperCase()); }
-    }
-
-    async function ensurePeerLib() {
-      if (!navigator.onLine) throw new Error('offline');
-      await loadScript('lib/peerjs.min.js');
-    }
-    function peerError(e) {
-      if (closed) return;
-      const t = e && e.type;
-      const map = {
-        'peer-unavailable': 'Bunday xona topilmadi yoki u yopilgan. Kodni tekshiring.',
-        network: "Uzr, ulanish serveriga ulanib bo'lmadi. Internetni tekshiring.",
-        'server-error': "Ulanish serveri javob bermadi. Birozdan keyin urinib ko'ring.",
-        'socket-error': "Ulanish serveri bilan aloqa uzildi.",
-        'browser-incompatible': "Bu brauzer onlayn o'yinni qo'llab-quvvatlamaydi.",
-        busy: "Bu xonada o'yin allaqachon boshlangan.",
-      };
-      teardown(); closed = false;
-      lobby(map[t] || "Ulanishda xatolik yuz berdi. Qaytadan urinib ko'ring.");
-    }
-
-    async function host() {
-      try { await ensurePeerLib(); } catch (e) { return lobby("Uzr, afsuski internet bilan aloqa yo'q. Onlayn o'yin uchun internet kerak."); }
-      state = 'hosting';
-      const code = genCode();
-      const link = location.origin + location.pathname + '#xona=' + code;
-      view().innerHTML = `
-        <div class="card" style="max-width:560px;margin:30px auto;text-align:center;padding:36px 24px">
-          <div class="stat-l">Xona kodi</div>
-          <div style="font-size:52px;font-weight:900;letter-spacing:12px;margin:10px 0 6px" class="green">${code}</div>
-          <p class="muted">Bu kodni do'stingizga yuboring. U "Onlayn o'yin" → "Xonaga kirish" bo'limida kiritadi.</p>
-          <div class="row" style="justify-content:center;margin:18px 0"><button class="btn" id="cp">${ic('copy', 16)} Kodni nusxalash</button>${navigator.share ? `<button class="btn pri" id="sh">${ic('arrow', 16)} Havolani yuborish</button>` : `<button class="btn" id="cpl">${ic('copy', 16)} Havolani nusxalash</button>`}</div>
-          <div class="coach thinking" style="text-align:left"><div class="hd">Raqib kutilmoqda...</div><div class="small muted" id="hst">Ulanish serveriga ulanmoqda...</div></div>
-          <button class="btn ghost" id="cancel" style="margin-top:16px">${ic('x', 16)} Bekor qilish</button>
-        </div>`;
-      $('#cp').onclick = () => navigator.clipboard.writeText(code).then(() => UI.toast('Nusxalandi', code, '📋'));
-      if ($('#sh')) $('#sh').onclick = () => navigator.share({ title: 'Shaxmat Akademiyasi', text: `Men bilan shaxmat o'ynaymizmi? Xona kodi: ${code}`, url: link }).catch(() => {});
-      if ($('#cpl')) $('#cpl').onclick = () => navigator.clipboard.writeText(link).then(() => UI.toast('Nusxalandi', 'Havola buferda', '📋'));
-      $('#cancel').onclick = () => { teardown(); closed = false; lobby(); };
-      peer = new Peer(PEER_PREFIX + code, { debug: 0 });
-      peer.on('open', () => { const el = $('#hst'); if (el) el.textContent = 'Xona ochiq. Do‘stingiz kodni kiritishi bilan o‘yin boshlanadi.'; });
-      peer.on('error', (e) => { if (e.type === 'unavailable-id') { teardown(); closed = false; host(); } else peerError(e); });
-      peer.on('connection', (c) => {
-        if (conn) { c.on('open', () => { c.send({ t: 'busy' }); setTimeout(() => c.close(), 500); }); return; }
-        conn = c;
-        c.on('open', () => {
-          c.once('data', (m) => {
-            if (!m || m.t !== 'hello') return;
-            const myColor = onlineCfg.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : onlineCfg.color;
-            const setup = { t: 'start', hostColor: myColor, time: onlineCfg.time, inc: onlineCfg.inc, host: me() };
-            c.send(setup);
-            play(myColor, m.me, onlineCfg.time, onlineCfg.inc, true);
-          });
-        });
-        c.on('error', peerError);
-      });
-    }
-
-    async function join(code) {
-      if (!/^[A-Z0-9]{6}$/.test(code)) return UI.toast('Kod noto‘g‘ri', '6 ta belgidan iborat kod kiriting', '⚠');
-      try { await ensurePeerLib(); } catch (e) { return lobby("Uzr, afsuski internet bilan aloqa yo'q. Onlayn o'yin uchun internet kerak."); }
-      state = 'joining';
-      view().innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><div class="coach thinking"><div class="hd">${code} xonasiga ulanmoqda...</div><div class="small muted">Bir necha soniya kuting.</div></div><button class="btn ghost" id="cancel" style="margin-top:14px">${ic('x', 16)} Bekor qilish</button></div>`;
-      $('#cancel').onclick = () => { teardown(); closed = false; lobby(); };
-      peer = new Peer({ debug: 0 });
-      peer.on('error', peerError);
-      peer.on('open', () => {
-        conn = peer.connect(PEER_PREFIX + code, { reliable: true });
-        const to = setTimeout(() => { if (state === 'joining') peerError({ type: 'peer-unavailable' }); }, 20000);
-        conn.on('open', () => {
-          conn.send({ t: 'hello', me: me() });
-          conn.once('data', (m) => {
-            clearTimeout(to);
-            if (m && m.t === 'busy') return peerError({ type: 'busy' });
-            if (!m || m.t !== 'start') return;
-            play(opp(m.hostColor), m.host, m.time, m.inc, false);
-          });
-        });
-        conn.on('error', peerError);
-      });
-    }
-
-    function play(color, them, time, inc, isHost) {
-      state = 'playing';
-      const g = new Chess();
-      const tc = time ? time * 60000 : 0;
-      const clock = { w: tc, b: tc, last: 0, started: false };
-      let over = false, drawOffered = false, rematchMe = false, rematchThem = false;
-      const startedAt = Date.now();
-      const themAv = them.img ? `<img src="${esc(them.av)}" alt="">` : esc(them.av || '👤');
-      view().innerHTML = `
-        <div class="row mb"><h2 style="margin:0">Onlayn partiya</h2><span class="chip on">${ic('users', 13)} ${esc(them.name)} bilan</span>${tc ? `<span class="chip">${time}+${inc}</span>` : ''}<span class="chip" id="netst">${ic('check', 12)} Ulangan</span></div>
-        <div class="play">
-          <div class="board-col"><div class="board-area"><div class="player" id="ptop"></div><div id="bd"></div><div class="player" id="pbot"></div></div></div>
-          <div class="panel">
-            <div class="coach" id="coach"></div>
-            <div class="row" id="emotes">${['👍', '😮', '😂', '🔥', '🤔', '🤝'].map((e) => `<button class="btn sm" data-e="${e}" style="font-size:18px">${e}</button>`).join('')}</div>
-            <div class="tools" style="grid-template-columns:repeat(3,1fr)">
-              <button class="btn" id="draw">${ic('scale')}<span>Durang</span></button>
-              <button class="btn" id="flip">${ic('flip')}<span>Aylantirish</span></button>
-              <button class="btn warn" id="resign">${ic('flag')}<span>Taslim</span></button>
-            </div>
-            <div class="moves" id="mv"></div>
-          </div>
-        </div>`;
-      const board = new Board($('#bd'), { orientation: color, movable: color });
-      board.setChess(g);
-      const coach = $('#coach');
-      coachBox(coach, null, 'O‘yin boshlandi!', `Siz ${color === 'w' ? 'oqlar' : 'qoralar'} bilan o'ynaysiz. ${color === 'w' ? 'Birinchi yurish sizdan.' : 'Raqib birinchi yuradi.'} Omad!`);
-      const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-      function players() {
-        const top = board.orientation === 'w' ? 'b' : 'w', bot = opp(top);
-        const p = (c) => {
-          const mine = c === color;
-          const av = mine ? `<span class="ava fr-${Store.d.frame || 'none'}">${avInner()}</span>` : `<span class="ava fr-${esc(them.frame || 'none')}">${themAv}</span>`;
-          return `${av}<b>${esc(mine ? Store.d.name : them.name)}</b>${tc ? `<span class="clock ${clock.started && !over && g.turn === c ? 'run' : ''} ${clock[c] < 20000 ? 'low' : ''}">${fmt(clock[c])}</span>` : ''}`;
-        };
-        $('#ptop').innerHTML = p(top); $('#pbot').innerHTML = p(bot);
-      }
-      function refresh(anim) {
-        const h = g.history();
-        board.lastMove = h[h.length - 1] || null;
-        board.movable = over ? null : color;
-        board.render(anim);
-        renderMoves($('#mv'), h.map((m) => ({ san: m.san })), h.length - 1, null, 'w', 1);
-        players();
-      }
-      const send = (m) => { try { if (conn && conn.open) conn.send(m); } catch (e) { /* */ } };
-      function applyMove(m, mine) {
-        if (tc) { if (clock.started) clock[m.color] += inc * 1000; clock.started = true; clock.last = performance.now(); }
-        Sound.forMove(m);
-        drawOffered = false;
-        refresh(true);
-        const st = g.status();
-        if (st.over) finish(st.result, st.reason);
-        else if (!mine) coachBox(coach, null, `Raqib: ${fig(m.san)}`, 'Sizning navbatingiz.');
-        else coachBox(coach, null, `Siz: ${fig(m.san)}`, 'Raqib o‘ylayapti...');
-      }
-      board.onMove = (mv) => {
-        if (over || g.turn !== color) return;
-        const m = g.move(mv);
-        if (!m) return;
-        applyMove(m, true);
-        send({ t: 'move', uci: m.uci, clock: { w: clock.w, b: clock.b } });
-      };
-      const onData = (msg) => {
-        if (!msg || over && !['rematch', 'emote'].includes(msg.t)) return;
-        switch (msg.t) {
-          case 'move': {
-            if (g.turn === color) return;
-            const m = g.move(msg.uci);
-            if (!m) return;
-            if (msg.clock && tc) { clock.w = msg.clock.w; clock.b = msg.clock.b; }
-            applyMove(m, false);
-            break;
-          }
-          case 'resign': finish(color === 'w' ? '1-0' : '0-1', 'taslim_raqib'); break;
-          case 'flag': finish(color === 'w' ? '1-0' : '0-1', 'vaqt_raqib'); break;
-          case 'draw': {
-            const box = UI.modal(`<div class="ti">🤝</div><h2>Raqib durang taklif qildi</h2><div class="row" style="justify-content:center"><button class="btn pri" id="da">Qabul qilish</button><button class="btn" id="dd">Rad etish</button></div>`);
-            $('#da', box).onclick = () => { send({ t: 'draw-yes' }); UI.closeModal(); finish('1/2-1/2', 'kelishuv'); };
-            $('#dd', box).onclick = () => { send({ t: 'draw-no' }); UI.closeModal(); };
-            break;
-          }
-          case 'draw-yes': finish('1/2-1/2', 'kelishuv'); break;
-          case 'draw-no': UI.toast('Durang rad etildi', 'O‘yin davom etadi', '♟'); break;
-          case 'emote': UI.toast(`${them.name}: ${msg.e}`, '', msg.e); break;
-          case 'rematch': rematchThem = true; if (rematchMe) restart(); else UI.toast('Revansh taklifi', `${them.name} yana o‘ynamoqchi`, '↻'); break;
-          default:
-        }
-      };
-      if (conn.off) { conn.off('data'); conn.off('close'); }
-      conn.on('data', onData);
-      conn.on('close', () => {
-        if (closed) return;
-        const el = $('#netst'); if (el) { el.innerHTML = `${ic('wifi_off', 12)} Aloqa uzildi`; el.classList.remove('on'); }
-        if (!over) { over = true; refresh(); coachBox(coach, 'blunder', 'Raqib bilan aloqa uzildi', 'Partiya natijasiz yakunlandi. Yangi xona ochib, qaytadan o‘ynashingiz mumkin.'); }
-      });
-      $$('#emotes button').forEach((b) => b.onclick = () => { send({ t: 'emote', e: b.dataset.e }); UI.toast('Yuborildi', b.dataset.e, b.dataset.e); });
-      $('#flip').onclick = () => { board.flip(); players(); };
-      $('#resign').onclick = () => { if (over) return; send({ t: 'resign' }); finish(color === 'w' ? '0-1' : '1-0', 'taslim'); };
-      $('#draw').onclick = () => { if (over || drawOffered) return; drawOffered = true; send({ t: 'draw' }); UI.toast('Durang taklif qilindi', 'Raqib javobini kuting', '🤝'); };
-      function restart() {
-        UI.closeModal();
-        if (isHost) {
-          const myColor = opp(color);
-          send({ t: 'start', hostColor: myColor, time, inc, host: me() });
-          play(myColor, them, time, inc, true);
-        }
-      }
-      if (!isHost) {
-        // mezbon yangi partiya yuborsa
-        const startH = (m) => { if (m && m.t === 'start' && over) { conn.off && conn.off('data', startH); play(opp(m.hostColor), m.host, m.time, m.inc, false); } };
-        conn.on('data', startH);
-      }
-      function finish(result, reason) {
-        if (over) return;
-        over = true;
-        refresh();
-        const res = result === '1/2-1/2' ? 'd' : (result === '1-0') === (color === 'w') ? 'w' : 'l';
-        const reasons = { mot: 'Mot', pat: 'Pat', material: 'Material yetarli emas', takror: 'Uch marta takrorlanish', 50: '50 yurish qoidasi', vaqt: 'Vaqtingiz tugadi', vaqt_raqib: 'Raqibning vaqti tugadi', taslim: 'Siz taslim bo‘ldingiz', taslim_raqib: 'Raqib taslim bo‘ldi', kelishuv: 'Kelishuv bo‘yicha durang' };
-        const pgn = g.pgn({ White: color === 'w' ? Store.d.name : them.name, Black: color === 'b' ? Store.d.name : them.name, Result: result, Event: 'Onlayn partiya' });
-        if (g.history().length >= 2) {
-          Store.d.games.unshift({ t: Date.now(), mode: 'online', level: 0, opp: them.name, color, result: res, acc: null, blunders: 0, mistakes: 0, inacc: 0, plies: g.history().length, pgn, dur: Date.now() - startedAt });
-          Store.d.games = Store.d.games.slice(0, 80);
-          Store.save();
-          Store.unlock('online_first');
-          if (res === 'w') Store.unlock('online_win');
-          Store.addPoints(res === 'w' ? 30 : res === 'd' ? 12 : 5, `Onlayn partiya: ${them.name}`);
-        }
-        Sound.play(res === 'l' ? 'lose' : 'win');
-        const head = res === 'w' ? ['🏆', "G'alaba!"] : res === 'd' ? ['🤝', 'Durang'] : ['💪', "Mag'lubiyat"];
-        const box = UI.modal(`<div class="ti">${head[0]}</div><h2>${head[1]}</h2><p class="muted">${reasons[reason] || ''} · ${result}</p>
-          <div class="row" style="justify-content:center"><button class="btn pri" id="rm">${ic('refresh', 16)} Revansh</button><button class="btn" id="an">${ic('analysis', 16)} Tahlil</button><button class="btn" id="ex">Chiqish</button></div>`);
-        $('#rm', box).onclick = () => { rematchMe = true; send({ t: 'rematch' }); if (rematchThem) restart(); else { UI.closeModal(); coachBox(coach, null, 'Revansh taklif qilindi', `${esc(them.name)} javobini kutyapmiz...`, true); } };
-        $('#an', box).onclick = () => go('analysis', { pgn, orient: color });
-        $('#ex', box).onclick = () => go('online');
-      }
-      if (tc) {
-        const iv = setInterval(() => {
-          if (!clock.started || over) return;
-          const now = performance.now();
-          clock[g.turn] -= now - clock.last; clock.last = now;
-          if (clock[g.turn] <= 0) {
-            clock[g.turn] = 0;
-            if (g.turn === color) { send({ t: 'flag' }); finish(color === 'w' ? '0-1' : '1-0', 'vaqt'); }
-          }
-          players();
-        }, 200);
-        onCleanup(() => clearInterval(iv));
-      }
-      refresh();
-    }
-
-    lobby();
-  };
 
   // ================= GM PARTIYALARI =================
   let gmFilter = 'all';
@@ -1431,11 +1166,12 @@
     view().innerHTML = `
       <div class="row mb"><button class="btn sm ghost" id="back">${ic('back', 16)} Partiyalar</button><h2 style="margin:0">${esc(gm.title)}</h2><span class="chip">${esc(gm.place)}, ${gm.year}</span></div>
       <div class="play">
-        <div class="board-col"><div class="board-area"><div class="player"><span class="ava">${hero_ === 'w' ? '♚' : '♔'}</span><b>${esc(hero_ === 'w' ? gm.black : gm.white)}</b></div><div id="bd"></div><div class="player"><span class="ava">${hero_ === 'w' ? '♔' : '♚'}</span><b>${esc(hero_ === 'w' ? gm.white : gm.black)}</b><span class="chip on">${gm.result}</span></div></div></div>
+        <div class="board-col"><div class="board-area"><div class="player"><span class="ava">${hero_ === 'w' ? '♚' : '♔'}</span><b>${esc(hero_ === 'w' ? gm.black : gm.white)}</b></div><div id="bd"></div><div class="player"><span class="ava">${hero_ === 'w' ? '♔' : '♚'}</span><b>${esc(hero_ === 'w' ? gm.white : gm.black)}</b><span class="chip on">${gm.result}</span></div>
+          <div class="ctrl" id="nv"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn" data-n="auto">${ic('play')}</button><button class="btn pri" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button></div>
+        </div></div>
         <div class="panel">
           <div class="seg" id="mseg"><button data-m="view" class="on g">${ic('eye', 16)} Ko'rish</button><button data-m="guess">${ic('target', 16)} Taxmin qil</button></div>
           <div class="coach" id="coach"></div>
-          <div class="ctrl" id="nv"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn" data-n="auto">${ic('play')}</button><button class="btn pri" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button></div>
           <div class="card small hidden" id="gscore"></div>
           <div class="moves" id="mv"></div>
           <button class="btn" id="an">${ic('analysis', 16)} Stockfish bilan tahlil</button>
@@ -1552,14 +1288,15 @@
     view().innerHTML = `
       <div class="row mb"><h1 style="margin:0">Tahlil</h1><span class="chip" id="hdr"></span></div>
       <div class="play">
-        <div class="board-col"><div class="evalbar" id="eb"></div><div class="board-area" id="bd"></div></div>
+        <div class="board-col"><div class="evalbar" id="eb"></div><div class="board-stack"><div class="board-area" id="bd"></div>
+          <div class="ctrl" id="actrl"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn pri" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button><button class="btn" data-n="flip">${ic('flip')}</button></div>
+        </div></div>
         <div class="panel">
           <div class="card"><div class="row" style="justify-content:space-between"><div><div class="stat-l">Baholash</div><div class="stat-n green" id="evn">+0.0</div></div><div id="engmode" class="chip"></div></div><div id="graph" style="margin-top:10px"></div></div>
           <div class="row"><button class="btn pri" id="review" style="flex:1">${ic('bolt', 16)} To'liq tahlil</button><button class="btn" id="eng">${ic('cpu', 16)} Dvigatel: o'chiq</button></div>
           <div id="prog" class="hidden"><div class="bar"><div id="progb" style="width:0%"></div></div><div class="small muted" id="progt" style="margin-top:6px"></div></div>
           <div class="coach" id="coach"></div>
           <div id="lines" class="card small hidden"></div>
-          <div class="ctrl"><button class="btn" data-n="first">${ic('first')}</button><button class="btn" data-n="prev">${ic('prev')}</button><button class="btn" data-n="next">${ic('next')}</button><button class="btn" data-n="last">${ic('last')}</button><button class="btn" data-n="flip">${ic('flip')}</button></div>
           <div id="summary"></div>
           <div class="moves" id="mv"></div>
           <details class="card"><summary style="cursor:pointer;font-weight:700">PGN yoki FEN yuklash</summary>
@@ -1632,7 +1369,7 @@
       for (let i = 0; i <= moves.length; i++) {
         if (!reviewing) return;
         const t = new Chess(F[i], { chess960: c960 });
-        try { anal[i] = t.status().over ? null : await Api.analyze(F[i], { movetime: 250, chess960: c960 }); }
+        try { anal[i] = t.status().over ? null : await Api.analyze(F[i], { movetime: 260, multipv: 2, chess960: c960 }); }
         catch (e) { coachBox(coach, 'blunder', 'Stockfish ishlamayapti', 'Tahlil uchun dvigatel kerak.'); reviewing = false; return; }
         if (i > 0 && anal[i - 1]) {
           const m = moves[i - 1];
@@ -1650,16 +1387,12 @@
         const ms = marks.filter((x, i) => x && moves[i].color === c);
         const acc = ms.length ? Math.round(ms.reduce((s, x) => s + x.accuracy, 0) / ms.length) : 0;
         const n = (cl) => ms.filter((x) => x.cls === cl).length;
-        return { acc, best: n('best'), exc: n('excellent') + n('good'), ina: n('inaccuracy'), mis: n('mistake'), blu: n('blunder') };
+        return { acc, bri: n('brilliant'), gre: n('great'), best: n('best'), exc: n('excellent') + n('good'), book: n('book'), ina: n('inaccuracy'), mis: n('mistake'), miss: n('miss'), blu: n('blunder') };
       };
       const W = sum('w'), B = sum('b');
       $('#summary').innerHTML = `<div class="card"><table class="t"><tr><th></th><th>♔ ${esc(headers.White || 'Oq')}</th><th>♚ ${esc(headers.Black || 'Qora')}</th></tr>
         <tr><td>Aniqlik</td><td><b class="green">${W.acc}%</b></td><td><b class="green">${B.acc}%</b></td></tr>
-        <tr><td>★ Eng yaxshi</td><td>${W.best}</td><td>${B.best}</td></tr>
-        <tr><td>✓ Yaxshi/A'lo</td><td>${W.exc}</td><td>${B.exc}</td></tr>
-        <tr><td style="color:var(--yellow)">?! Noaniqlik</td><td>${W.ina}</td><td>${B.ina}</td></tr>
-        <tr><td style="color:var(--orange)">? Xato</td><td>${W.mis}</td><td>${B.mis}</td></tr>
-        <tr><td style="color:var(--red)">?? Qo'pol xato</td><td>${W.blu}</td><td>${B.blu}</td></tr></table></div>`;
+        ${[['brilliant', 'bri'], ['great', 'gre'], ['best', 'best'], ['excellent', 'exc'], ['book', 'book'], ['inaccuracy', 'ina'], ['mistake', 'mis'], ['miss', 'miss'], ['blunder', 'blu']].map(([c, k]) => `<tr><td><span class="sum-b">${window.badgeSvg(c)}</span>${CLASSES[c].label}${c === 'excellent' ? '/Yaxshi' : ''}</td><td>${W[k]}</td><td>${B[k]}</td></tr>`).join('')}</table></div>`;
       if (moves.length >= 10) Store.unlock('review');
       Sound.play('achieve');
       show();
@@ -1676,7 +1409,7 @@
       $('#eng').classList.toggle('pri', engineOn);
       if (!engineOn) { gen++; $('#lines').classList.add('hidden'); board.setArrows([]); } else live();
     };
-    $$('.ctrl button').forEach((b) => b.onclick = () => {
+    $$('#actrl button').forEach((b) => b.onclick = () => {
       const n = b.dataset.n;
       if (n === 'flip') { board.flip(); return show(); }
       const old = k;
@@ -1818,7 +1551,7 @@
           <div class="stat-l mb">Yoki tayyor avatar</div>
           <div class="avs mb">${AVATARS.map((a) => `<button data-a="${a.a}" class="${!d.avatarImg && d.avatar === a.a ? 'on' : ''}">${a.a}</button>`).join('')}</div>
           <div class="stat-l mb">Ramka</div>
-          <div class="frames">${FRAMES.map(([id, n]) => `<button data-f="${id}" class="${(d.frame || 'none') === id ? 'on' : ''}">${avHtml('', d, '')}<span>${n}</span></button>`).join('')}</div></div>
+          <div class="frames">${FRAMES.map(([id, n]) => `<button data-f="${id}" class="${(d.frame || 'none') === id ? 'on' : ''}">${avHtml('', Object.assign({}, d, { frame: id }), '')}<span>${n}</span></button>`).join('')}</div></div>
         <div class="card"><h3>${ic('crown')} Unvonlar zinapoyasi</h3>
           ${RANKS.map((x, i) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap;${i === r.i ? 'color:var(--accent);font-weight:700' : i < r.i ? '' : 'color:var(--muted)'}"><span style="width:26px">${x.icon}</span><span style="flex:1">${x.name}</span><span class="small">${x.pts}</span><span style="width:18px">${i < r.i ? ic('check', 16) : i === r.i ? '◀' : ''}</span></div>`).join('')}</div>
       </div>
@@ -1841,60 +1574,6 @@
     const del = $('#avdel');
     if (del) del.onclick = () => { d.avatarImg = null; Store.save(); UI.refreshSide(); Views.profile(); };
     wireThemes(view());
-  };
-
-  // ================= SOZLAMALAR =================
-  let installEvt = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
-  Views.settings = function () {
-    const s = Store.d.settings;
-    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    view().innerHTML = `
-      <h1>Sozlamalar</h1><p class="sub">Ilova sozlamalari, dvigatel holati va telefonga o'rnatish.</p>
-      <div class="grid g2">
-        <div class="card"><h3>${ic('eye')} Ko'rinish va ovoz</h3>
-          <div class="toggle" data-s="light"><span>${ic('sun', 16)} Yorug' tema</span><span class="sw-t"></span></div>
-          <div class="toggle" data-s="sound"><span>${ic('volume', 16)} Ovozlar</span><span class="sw-t"></span></div>
-          <div class="toggle" data-s="coords"><span>${ic('grid', 16)} Taxta koordinatalari</span><span class="sw-t"></span></div>
-          <div class="toggle" data-s="evalbar"><span>${ic('analysis', 16)} O'yinda baho chizig'i</span><span class="sw-t"></span></div></div>
-        <div class="card"><h3>${ic('phone')} Telefonga o'rnatish</h3>
-          ${standalone ? `<p class="done-mark">${ic('check', 16)} Ilova o'rnatilgan holda ishlayapti.</p>` : `<p class="muted small" style="line-height:1.6">Ilovani telefon yoki kompyuterga alohida ilova sifatida o'rnating — internetsiz ham ishlaydi.</p>
-          <button class="btn pri" id="inst">${ic('download', 16)} Ilovani o'rnatish</button>`}
-          <div class="small muted" style="margin-top:12px;line-height:1.6"><b>iPhone:</b> Safari → "Ulashish" → "Bosh ekranga qo'shish".<br><b>Android:</b> Chrome menyusi → "Ilovani o'rnatish".</div></div>
-        <div class="card"><h3>${ic('cpu')} Stockfish dvigateli</h3><div id="eng" class="muted">Tekshirilmoqda...</div>
-          <p class="small muted" style="line-height:1.6">Kompyuterda ishga tushirilganda to'liq Stockfish 19 ishlatiladi. Telefonda va internet sahifasida brauzer ichidagi Stockfish 19 Lite ishlaydi.</p></div>
-        <div class="card"><h3>${ic('download')} Natijalarni ko'chirish</h3><p class="small muted" style="line-height:1.6">Kompyuter va telefondagi natijalar alohida saqlanadi. Ularni fayl orqali ko'chirishingiz mumkin.</p>
-          <div class="row"><button class="btn" id="exp">${ic('download', 16)} Eksport</button><label class="btn">${ic('upload', 16)} Import<input type="file" id="imp" accept=".json" hidden></label></div></div>
-        <div class="card"><h3>${ic('shield')} Klaviatura va boshqaruv</h3><div class="small muted" style="line-height:1.7">← → — yurishlar bo'ylab harakat. O'ng tugma bilan sudrash — strelka chizish (Shift — qizil, Alt — ko'k). Telefonda figurani bosib, keyin katakni bosing yoki sudrang.</div></div>
-        <div class="card"><h3 style="color:var(--red)">${ic('x')} Xavfli hudud</h3><p class="small muted">Barcha ball, yutuqlar va statistika o'chiriladi. Buni ortga qaytarib bo'lmaydi.</p><button class="btn warn" id="reset">Hamma natijalarni o'chirish</button></div>
-      </div>`;
-    const sync = () => $$('[data-s]').forEach((b) => b.classList.toggle('on', !!s[b.dataset.s]));
-    $$('[data-s]').forEach((b) => b.onclick = () => { s[b.dataset.s] = !s[b.dataset.s]; Store.save(); sync(); applyTheme(); });
-    sync();
-    Api.ping().then(() => {
-      $('#eng').innerHTML = Api.mode === 'server' ? `<span class="chip on">${ic('check', 13)} Stockfish 19 (kompyuter) ulangan</span>` : Api.engine ? `<span class="chip on">${ic('check', 13)} Stockfish 19 Lite (brauzer)</span>` : `<span class="chip" style="color:var(--red)">Dvigatel mavjud emas</span>`;
-    });
-    const inst = $('#inst');
-    if (inst) inst.onclick = async () => {
-      if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') UI.toast("O'rnatildi!", 'Ilova bosh ekranda', '📱'); installEvt = null; }
-      else UI.modal(`<div class="ti">📱</div><h2>Ilovani o'rnatish</h2><ol class="install-steps"><li><b>Android (Chrome):</b> yuqoridagi ⋮ menyu → "Ilovani o'rnatish" yoki "Bosh ekranga qo'shish".</li><li><b>iPhone (Safari):</b> pastdagi "Ulashish" tugmasi → "Bosh ekranga qo'shish".</li><li><b>Kompyuter (Edge/Chrome):</b> manzil qatoridagi o'rnatish belgisi.</li></ol><button class="btn pri" onclick="UI.closeModal()">Tushunarli</button>`);
-    };
-    $('#exp').onclick = () => {
-      const blob = new Blob([JSON.stringify(Store.d)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = `shaxmat-natijalar-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-    };
-    $('#imp').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      try { const j = JSON.parse(await f.text()); if (typeof j.points !== 'number') throw new Error(); localStorage.setItem('shaxmat_akademiya_v1', JSON.stringify(j)); Store.load(); applyTheme(); UI.refreshSide(); UI.toast('Import qilindi', `${j.points} ball yuklandi`, '✔'); go('home'); }
-      catch (err) { UI.toast('Xato fayl', 'Bu natijalar fayli emas', '⚠'); }
-    };
-    $('#reset').onclick = () => {
-      const box = UI.modal(`<div class="ti">⚠</div><h2>Ishonchingiz komilmi?</h2><p class="muted">Barcha ${Store.d.points} ball, yutuqlar va statistika butunlay o'chiriladi.</p>
-        <div class="row" style="justify-content:center"><button class="btn warn" id="yes">Ha, o'chirish</button><button class="btn" id="no">Bekor qilish</button></div>`);
-      $('#yes', box).onclick = () => { Store.reset(); applyTheme(); UI.refreshSide(); go('home'); };
-      $('#no', box).onclick = () => UI.closeModal();
-    };
   };
 
   // ---------------- qidiruv va bildirishnomalar ----------------
@@ -1945,33 +1624,42 @@
   }
 
   // ---------------- ishga tushirish ----------------
-  Store.load();
-  $('#logo-i').innerHTML = pieceSvg('N', 'w');
-  $('#side-art').innerHTML = pieceSvg('K', 'b');
-  $('#nav').innerHTML = NAV.map(([v, i, n]) => `<a data-v="${v}">${ic(i)}<span>${n}</span></a>`).join('');
-  $('#tabbar').innerHTML = TABS.map(([v, i, n]) => `<a data-v="${v}">${ic(i, 22)}<span>${n}</span></a>`).join('');
-  $('#search-ic').innerHTML = ic('search', 18);
-  $('#bell-btn').insertAdjacentHTML('afterbegin', ic('bell'));
-  $('#menu-btn').innerHTML = ic('menu');
-  applyTheme();
-  UI.refreshSide();
-  const origBuild = Board.prototype._build;
-  Board.prototype._build = function () { this.coords = this.coords && Store.d.settings.coords; origBuild.call(this); };
-  $$('#nav a').forEach((a) => a.addEventListener('click', () => go(a.dataset.v)));
-  $$('#tabbar a').forEach((a) => a.addEventListener('click', () => { if (a.dataset.v === '_menu') document.body.classList.toggle('drawer'); else go(a.dataset.v); }));
-  $('.logo').addEventListener('click', () => go('home'));
-  $('#me').addEventListener('click', () => go('profile'));
-  $('#ava-btn').addEventListener('click', () => go('profile'));
-  $('#menu-btn').addEventListener('click', () => document.body.classList.toggle('drawer'));
-  $('#scrim').addEventListener('click', () => document.body.classList.remove('drawer'));
-  $('#theme-btn').addEventListener('click', () => { Store.d.settings.light = !Store.d.settings.light; Store.save(); applyTheme(); });
-  $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') UI.closeModal(); });
-  setupSearch();
-  setupBell();
-  bellDot();
-  Api.ping();
-  setInterval(() => { if (Api.mode === 'server') fetch('api/ping').catch(() => {}); }, 20000);
-  Store.checkDays();
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  go(/xona=/i.test(location.hash) ? 'online' : 'home');
+  // Boshqa modullar (social.js, bek.js, news.js, extra.js) shu API orqali ulanadi
+  window.GM = {
+    $, $$, esc, ic, fig, opp, sideName, sleep, UI, go, onCleanup, keys, Views, coachBox, renderMoves, evalBar, miniBoard,
+    hero, wireHero, wireCommon, avHtml, avInner, shrinkImage, gameRow, lineChart, donut, evalGraph, themeTile, wireThemes,
+    LEVELS, loadScript, applyTheme, FRAMES, NAV, puzzleBank, get playCfg() { return playCfg; },
+  };
+  function init() {
+    Store.load();
+    if (window.applyPrefs) window.applyPrefs();
+    $('#logo-i').innerHTML = '<img src="icons/icon.svg" alt="GM">';
+    $('#side-art').innerHTML = pieceSvg('K', 'b');
+    $('#nav').innerHTML = NAV.map(([v, i, n]) => `<a data-v="${v}">${ic(i)}<span>${n}</span></a>`).join('');
+    $('#tabbar').innerHTML = TABS.map(([v, i, n]) => `<a data-v="${v}">${ic(i, 22)}<span>${n}</span></a>`).join('');
+    $('#search-ic').innerHTML = ic('search', 18);
+    $('#bell-btn').insertAdjacentHTML('afterbegin', ic('bell'));
+    $('#menu-btn').innerHTML = ic('menu');
+    applyTheme();
+    UI.refreshSide();
+    $$('#nav a').forEach((a) => a.addEventListener('click', () => go(a.dataset.v)));
+    $$('#tabbar a').forEach((a) => a.addEventListener('click', () => { if (a.dataset.v === '_menu') document.body.classList.toggle('drawer'); else go(a.dataset.v); }));
+    $('.logo').addEventListener('click', () => go('home'));
+    $('#me').addEventListener('click', () => go('profile'));
+    $('#ava-btn').addEventListener('click', () => go('profile'));
+    $('#menu-btn').addEventListener('click', () => document.body.classList.toggle('drawer'));
+    $('#scrim').addEventListener('click', () => document.body.classList.remove('drawer'));
+    $('#theme-btn').addEventListener('click', () => { Store.d.settings.light = !Store.d.settings.light; Store.save(); applyTheme(); });
+    $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') UI.closeModal(); });
+    setupSearch();
+    setupBell();
+    bellDot();
+    Api.ping();
+    setInterval(() => { if (Api.mode === 'server') fetch('api/ping').catch(() => {}); }, 20000);
+    Store.checkDays();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (window.onAppReady) window.onAppReady();
+    go(/xona=/i.test(location.hash) ? 'online' : /dost=/i.test(location.hash) ? 'friends' : 'home');
+  }
+  document.addEventListener('DOMContentLoaded', init);
 })();

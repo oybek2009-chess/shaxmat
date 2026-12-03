@@ -17,18 +17,27 @@
   ];
 
   const THEMES = [
-    { id: 'grafit', name: 'Grafit', light: '#d6d6d3', dark: '#5b5b5b', pts: 0 },
-    { id: 'emerald', name: 'Zumrad', light: '#e9edcc', dark: '#779954', pts: 0 },
-    { id: 'slate', name: 'Tun', light: '#c8d0dc', dark: '#5d6b82', pts: 0 },
-    { id: 'ocean', name: 'Okean', light: '#dee3e6', dark: '#4b7399', pts: 200 },
-    { id: 'wood', name: "Yog'och", light: '#f0d9b5', dark: '#b58863', pts: 500 },
-    { id: 'coral', name: 'Marjon', light: '#f4e4d6', dark: '#c97b63', pts: 1000 },
-    { id: 'violet', name: 'Binafsha', light: '#e6dcf5', dark: '#8b6fb8', pts: 2000 },
-    { id: 'ice', name: 'Muz', light: '#eaf6fb', dark: '#7fb3c8', pts: 3500 },
-    { id: 'gold', name: 'Oltin', light: '#fbf0c9', dark: '#c49a2c', pts: 5500 },
-    { id: 'ruby', name: 'Yoqut', light: '#f5d5d5', dark: '#a33b3b', pts: 8000 },
-    { id: 'diamond', name: 'Olmos (GM)', light: '#f1f5ff', dark: '#5b6fd6', pts: 12000 },
+    { id: 'grafit', name: 'Grafit', light: '#d6d6d3', dark: '#5b5b5b' },
+    { id: 'mono', name: 'Qora-oq', light: '#e8e8e4', dark: '#2f2f2f' },
+    { id: 'emerald', name: 'Zumrad', light: '#ebecd0', dark: '#739552' },
+    { id: 'slate', name: 'Tun', light: '#c8d0dc', dark: '#5d6b82' },
+    { id: 'ocean', name: 'Okean', light: '#dee3e6', dark: '#4b7399' },
+    { id: 'wood', name: "Yog'och", light: '#f0d9b5', dark: '#b58863' },
+    { id: 'walnut', name: "Yong'oq", light: '#e8c99b', dark: '#8b5a2b' },
+    { id: 'sand', name: 'Qum', light: '#f0e6d2', dark: '#c2a878' },
+    { id: 'marble', name: 'Marmar', light: '#eeeeea', dark: '#9a9a96' },
+    { id: 'tournament', name: 'Turnir', light: '#e9e9e4', dark: '#4b7b5b' },
+    { id: 'coral', name: 'Marjon', light: '#f4e4d6', dark: '#c97b63' },
+    { id: 'violet', name: 'Binafsha', light: '#e6dcf5', dark: '#8b6fb8' },
+    { id: 'ice', name: 'Muz', light: '#eaf6fb', dark: '#7fb3c8' },
+    { id: 'midnight', name: 'Yarim tun', light: '#9aa5b1', dark: '#2f3a4a' },
+    { id: 'neon', name: 'Neon', light: '#3d4a3f', dark: '#161d17' },
+    { id: 'gold', name: 'Oltin', light: '#fbf0c9', dark: '#c49a2c' },
+    { id: 'ruby', name: 'Yoqut', light: '#f5d5d5', dark: '#a33b3b' },
+    { id: 'pink', name: 'Pushti', light: '#f5e1ea', dark: '#d48aa6' },
+    { id: 'diamond', name: 'Olmos', light: '#f1f5ff', dark: '#5b6fd6' },
   ];
+
 
   const AVATARS = [
     { a: '🧑', pts: 0 }, { a: '👦', pts: 0 }, { a: '👧', pts: 0 }, { a: '😎', pts: 0 },
@@ -53,6 +62,11 @@
     { id: 'clean_game', icon: '✨', name: 'Toza partiya', desc: "Qo'pol xatosiz partiya o'ynang (20+ yurish)", pts: 80 },
     { id: 'c960', icon: '🎲', name: 'Fisher ruhida', desc: "Chess960 partiyasini o'ynang", pts: 40 },
     { id: 'handicap', icon: '⚖', name: 'Fora bilan', desc: "Fora bilan partiya o'ynang", pts: 30 },
+    { id: 'bek_win', icon: '\uD83C\uDF93', name: "Ustozni yengdim", desc: "Ustoz BEK ni yuting", pts: 120 },
+    { id: 'bek_games', icon: '\uD83E\uDDD1\u200D\uD83C\uDFEB', name: 'BEK shogirdi', desc: "Ustoz BEK bilan 5 ta partiya o'ynang", pts: 80 },
+    { id: 'friend_first', icon: '\uD83E\uDD1D', name: "Birinchi do'st", desc: "Birinchi do'stingizni qo'shing", pts: 40 },
+    { id: 'friends5', icon: '\uD83D\uDC65', name: "Do'stlar davrasi", desc: "5 ta do'st orttiring", pts: 120 },
+    { id: 'news_watch', icon: '\uD83D\uDCE1', name: 'Muxlis', desc: "Jonli turnir partiyasini kuzating", pts: 20 },
     { id: 'online_first', icon: '🌍', name: 'Onlayn debyut', desc: "Birinchi onlayn partiyani o'ynang", pts: 40 },
     { id: 'online_win', icon: '🥇', name: "Onlayn g'olib", desc: "Onlayn partiyada g'alaba qozoning", pts: 80 },
     { id: 'local', icon: '🤝', name: "Do'stona o'yin", desc: "Bir kompyuterda 2 kishi bo'lib o'ynang", pts: 30 },
@@ -67,7 +81,13 @@
   function defaults() {
     return {
       name: "O'yinchi", avatar: '🧑', points: 0, theme: 'grafit',
-      settings: { sound: true, coords: true, evalbar: true, light: false },
+      settings: {
+        sound: true, coords: true, evalbar: true, light: false,
+        // taxta va figuralar
+        pieceSet: 'gm', coordsMode: 'in', lastMove: true, legalDots: true, moveMode: 'both', anim: 'normal',
+        celebrate: true, soundTheme: 'klassik', glass: true, reduceMotion: false, bg: 'none', presence: true,
+      },
+      uid: '', friends: {}, friendReqs: {}, sentReqs: {}, feedback: [], h2h: {},
       ach: {}, days: [],
       puzzles: { solved: {}, rating: 800, hist: [{ t: Date.now(), r: 800 }], streak: 0, best: 0, attempts: 0 },
       openings: {},
@@ -84,6 +104,12 @@
       this.d.settings = Object.assign(defaults().settings, this.d.settings);
       this.d.puzzles = Object.assign(defaults().puzzles, this.d.puzzles);
       this.d.gm = Object.assign(defaults().gm, this.d.gm);
+      // har bir foydalanuvchining doimiy ID si (do'stlar va onlayn o'yin uchun)
+      if (!this.d.uid) {
+        const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        this.d.uid = Array.from({ length: 8 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+        this.save();
+      }
       this.touchDay();
       return this.d;
     },
@@ -166,7 +192,10 @@
           const len = 0.06, buf = c.createBuffer(1, c.sampleRate * len, c.sampleRate), data = buf.getChannelData(0);
           for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 4);
           const src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
-          flt.type = 'lowpass'; flt.frequency.value = f || 1800; g.gain.value = vol;
+          const th = (Store.d && Store.d.settings.soundTheme) || 'klassik';
+          const mul = th === 'yumshoq' ? 0.45 : th === "yog'och" ? 0.7 : 1;
+          flt.type = th === "yog'och" ? 'bandpass' : 'lowpass'; flt.frequency.value = (f || 1800) * mul; if (th === "yog'och") flt.Q.value = 4;
+          g.gain.value = th === 'yumshoq' ? vol * 0.7 : th === "yog'och" ? vol * 1.6 : vol;
           src.buffer = buf; src.connect(flt); flt.connect(g); g.connect(c.destination); src.start(t + start);
         };
         switch (kind) {

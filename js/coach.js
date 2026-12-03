@@ -153,15 +153,39 @@
     return (v > 0 ? '+' : '') + v.toFixed(1);
   }
 
+  // 10 xil baho (chess.com uslubida)
   const CLASSES = {
-    book: { label: 'Nazariya', icon: '📖', color: '#a78bfa' },
-    best: { label: 'Eng yaxshi', icon: '⭐', color: '#22c55e' },
-    excellent: { label: "A'lo", icon: '✔', color: '#4ade80' },
-    good: { label: 'Yaxshi', icon: '👍', color: '#86efac' },
-    inaccuracy: { label: 'Noaniqlik', icon: '?!', color: '#facc15' },
-    mistake: { label: 'Xato', icon: '?', color: '#fb923c' },
-    blunder: { label: "Qo'pol xato", icon: '??', color: '#ef4444' },
+    brilliant: { label: 'Ajoyib', icon: '!!', color: '#1baca6' },
+    great: { label: "Zo'r", icon: '!', color: '#5c8bb0' },
+    best: { label: 'Eng yaxshi', icon: '\u2605', color: '#81b64c' },
+    excellent: { label: "A'lo", icon: '\uD83D\uDC4D', color: '#96bc4b' },
+    good: { label: 'Yaxshi', icon: '\u2713', color: '#95b776' },
+    book: { label: 'Nazariya', icon: '\uD83D\uDCD6', color: '#a88865' },
+    inaccuracy: { label: 'Noaniqlik', icon: '?!', color: '#f7c631' },
+    mistake: { label: 'Xato', icon: '?', color: '#ffa459' },
+    miss: { label: "Boy berildi", icon: '\u2715', color: '#ff7769' },
+    blunder: { label: "Qo'pol xato", icon: '??', color: '#fa412d' },
   };
+
+  // Baho belgisi (SVG doiracha) — taxtada va yurishlar ro'yxatida
+  function badgeSvg(cls) {
+    const c = CLASSES[cls];
+    if (!c) return '';
+    const glyph = {
+      brilliant: '<text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff" font-family="Arial,sans-serif" letter-spacing="-1">!!</text>',
+      great: '<text x="12" y="16.8" text-anchor="middle" font-size="13.5" font-weight="900" fill="#fff" font-family="Arial,sans-serif">!</text>',
+      best: '<path d="M12 5.2l2 4.3 4.6.5-3.4 3.1 1 4.6-4.2-2.4-4.2 2.4 1-4.6L5.4 10l4.6-.5z" fill="#fff"/>',
+      excellent: '<path d="M7 11h2.3v6.6H7zM10.4 17.6V11l2.6-4.2c.4-.6 1.5-.4 1.5.5V10h2.8c.9 0 1.5.8 1.3 1.6l-1.2 4.8c-.2.7-.8 1.2-1.5 1.2z" fill="#fff"/>',
+      good: '<path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      book: '<path d="M6.5 7.5c2-.6 3.8-.4 5.5.7v9c-1.7-1.1-3.5-1.3-5.5-.7zM17.5 7.5c-2-.6-3.8-.4-5.5.7v9c1.7-1.1 3.5-1.3 5.5-.7z" fill="#fff"/>',
+      inaccuracy: '<text x="12" y="16.6" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff" font-family="Arial,sans-serif" letter-spacing="-.5">?!</text>',
+      mistake: '<text x="12" y="16.9" text-anchor="middle" font-size="13.5" font-weight="900" fill="#fff" font-family="Arial,sans-serif">?</text>',
+      miss: '<path d="M8.3 8.3l7.4 7.4M15.7 8.3l-7.4 7.4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>',
+      blunder: '<text x="12" y="16.6" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff" font-family="Arial,sans-serif" letter-spacing="-1">??</text>',
+    }[cls];
+    return `<svg viewBox="0 0 24 24" class="bdg"><circle cx="12" cy="12" r="11" fill="${c.color}" stroke="rgba(0,0,0,.55)" stroke-width="1.2"/><circle cx="12" cy="11" r="9.5" fill="url(#bdgShine)" opacity=".35"/>${glyph}</svg>`;
+  }
+  window.badgeSvg = badgeSvg;
 
   function classify(loss, isBest) {
     if (isBest || loss < 1) return 'best';
@@ -214,6 +238,23 @@
     } catch (e) { return null; }
   }
 
+  // Qurbonlik: qimmat figura himoyasiz yoki arzonroq figura hujumi ostidagi katakka qo'yildi
+  function isSacrifice(move, c960) {
+    const t = typeOf(move.piece);
+    if (t === 'P' || t === 'K' || move.promo) return false;
+    try {
+      const g = new Chess(move.fenAfter, { chess960: c960 });
+      const b = g.board, me = move.color, them = g.turn;
+      const att = Chess.attackersOf(b, move.to, them);
+      if (!att.length) return false;
+      const gained = move.captured ? VAL[typeOf(move.captured)] : 0;
+      if (gained >= VAL[t]) return false;
+      const minAtt = Math.min(...att.map((sq) => VAL[typeOf(b[sq])] || 0));
+      const defended = Chess.attackersOf(b, move.to, me).length > 0;
+      return !defended || minAtt < VAL[t];
+    } catch (e) { return false; }
+  }
+
   // Bitta yurishni to'liq baholash.
   // before: {fen, analysis}  - yurishdan oldingi pozitsiya va uning tahlili (navbatdagi o'yinchi = yuruvchi)
   // move:   Chess.move() qaytargan obyekt (fenAfter bor)
@@ -231,9 +272,23 @@
     const isBest = before.analysis.bestmove === move.uci;
     const loss = Math.max(0, winPct(cpBefore) - winPct(cpAfter));
     let cls = classify(loss, isBest);
+    const wpB = winPct(cpBefore), wpA = winPct(cpAfter);
+    // Ajoyib (!!): qurbonlik bo'lgan eng yaxshi (yoki deyarli) yurish
+    if (loss < 2 && !st.over && isSacrifice(move, c960) && wpA >= 45 && (wpB < 97 || (top.score && top.score.mate > 0))) cls = 'brilliant';
+    // Zo'r (!): yagona kuchli yurish (ikkinchi variant ancha yomon)
+    else if (cls === 'best' && before.analysis.lines[1] && wpB > 12 && wpB < 93) {
+      const second = winPct(scoreCp(before.analysis.lines[1].score));
+      if (wpB - second >= 18) cls = 'great';
+    }
+    // Boy berildi (X): raqibni jazolash imkoniyati bor edi, lekin o'tkazib yuborildi (pozitsiya hali yomon emas)
+    if (['inaccuracy', 'mistake', 'blunder'].includes(cls) && wpB >= 70 && wpA >= 40) {
+      const bm = before.analysis.bestmove ? moveOf(before.fen, before.analysis.bestmove, c960) : null;
+      const sc = top.score || {};
+      if (sc.mate > 0 || (bm && bm.captured && VAL[typeOf(bm.captured)] >= 3)) cls = 'miss';
+    }
     if (opts.book) cls = 'book';
     const res = {
-      cls, loss, accuracy: isBest ? 100 : accuracyFromLoss(loss),
+      cls, loss, accuracy: isBest || cls === 'brilliant' || cls === 'great' ? 100 : accuracyFromLoss(loss),
       cpBefore, cpAfter, bestUci: before.analysis.bestmove,
       bestSan: before.analysis.bestmove ? sanOf(before.fen, before.analysis.bestmove, c960) : null,
       evalText: fmtScore(after && after.lines[0] ? after.lines[0].score : null, g.turn),
@@ -272,6 +327,13 @@
     const reply = replyUci ? moveOf(move.fenAfter, replyUci, c960) : null;
 
     if (cls === 'best') good.unshift('Bu — Stockfish tanlagan eng yaxshi yurish!');
+    if (cls === 'brilliant') good.unshift('Ajoyib! Figurani qurbon qilib, kuchli davom topdingiz — buni faqat kuchli o‘yinchilar ko‘radi!');
+    if (cls === 'great') good.unshift('Zo‘r! Bu pozitsiyadagi yagona kuchli yurish — boshqa yurishlar ancha yomon edi.');
+    if (cls === 'miss') {
+      if (bestScore.mate > 0) warn.push(`Imkoniyat boy berildi: <b>${res.bestSan}</b> bilan ${bestScore.mate} yurishda mot qilish mumkin edi!`);
+      else if (bestMove && bestMove.captured) warn.push(`Imkoniyat boy berildi: raqib xato qilgan edi, <b>${res.bestSan}</b> bilan ${ACC[typeOf(bestMove.captured)]} yutib olish mumkin edi.`);
+      else warn.push(`Imkoniyat boy berildi: <b>${res.bestSan}</b> ancha kuchliroq edi.`);
+    }
 
     if (cls === 'inaccuracy') warn.push(`Yomon emas, lekin <b>${res.bestSan}</b> kuchliroq edi.`);
     if (cls === 'mistake' || cls === 'blunder') {
@@ -306,10 +368,10 @@
     let out = '';
     if (good.length) out += good.join(' ');
     if (warn.length) out += (out ? ' ' : '') + warn.join(' ');
-    if (tips.length) out += `<div class="tip">💡 ${tips.join(' ')}</div>`;
+    if (tips.length) out += `<div class="tip">${tips.join(' ')}</div>`;
     if (!out) {
       out = {
-        best: 'Zo‘r yurish!', excellent: 'Juda yaxshi yurish.', good: 'Yaxshi, ishonchli yurish.',
+        brilliant: 'Ajoyib yurish!', great: 'Zo‘r yurish!', miss: 'Imkoniyat boy berildi.', best: 'Zo‘r yurish!', excellent: 'Juda yaxshi yurish.', good: 'Yaxshi, ishonchli yurish.',
         inaccuracy: 'Biroz aniqroq o‘ynash mumkin edi.', mistake: 'Bu xato.', blunder: 'Bu qo‘pol xato.', book: 'Nazariy yurish.',
       }[cls];
     }

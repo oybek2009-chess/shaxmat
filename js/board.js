@@ -5,8 +5,11 @@
   const VS = '︎';
   const { sq, fileOf, rankOf, colorOf, typeOf } = Chess;
 
-  function pieceHtml(p) {
-    return `<svg class="piece ${colorOf(p)}" data-t="${typeOf(p)}" viewBox="0 0 100 100"><use href="#p-${typeOf(p)}"/></svg>`;
+  // Global taxta sozlamalari (Sozlamalar bo'limidan o'zgartiriladi)
+  const P = window.BoardPrefs = Object.assign({ set: 'gm', anim: 170, last: true, dots: true, mode: 'both', coords: 'in' }, window.BoardPrefs || {});
+  function pieceHtml(p, set) {
+    const s = (set || P.set) === 'gm' && document.getElementById('g-K') ? 'g' : 'p';
+    return `<svg class="piece ${colorOf(p)} set-${s}" data-t="${typeOf(p)}" viewBox="0 0 100 100"><use href="#${s}-${typeOf(p)}"/></svg>`;
   }
   void GLYPH; void VS;
 
@@ -25,6 +28,7 @@
       this.circles = [];
       this.marks = {}; // sq -> css class (masalan 'good','bad')
       this.coords = opts.coords !== false;
+      this.mini = opts.coords === false;
       this._build();
     }
 
@@ -35,7 +39,7 @@
           <div class="cb-squares"></div>
           <svg class="cb-svg" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
           <div class="cb-promo hidden"></div>
-        </div>`;
+        </div><div class="cb-ranks"></div><div class="cb-files"></div>`;
       this.boardEl = this.el.querySelector('.cb-board');
       this.sqEl = this.el.querySelector('.cb-squares');
       this.svg = this.el.querySelector('.cb-svg');
@@ -47,10 +51,15 @@
         this.sqEl.appendChild(d);
         this.cells.push(d);
       }
-      this.sqEl.addEventListener('pointerdown', (e) => this._down(e));
+      if (this.mini) return; // kichik (ko'rsatish uchun) taxtalar hodisalarni tinglamaydi
+      this.sqEl.addEventListener('pointerdown', (e) => { Board.active = this; this._down(e); });
       this.sqEl.addEventListener('contextmenu', (e) => e.preventDefault());
-      window.addEventListener('pointermove', (e) => this._move(e));
-      window.addEventListener('pointerup', (e) => this._up(e));
+      if (!Board._wired) {
+        // butun ilova uchun bitta tinglovchi (har bir taxta uchun alohida emas — tezlik uchun)
+        Board._wired = true;
+        window.addEventListener('pointermove', (e) => { if (Board.active && Board.active.drag) Board.active._move(e); }, { passive: false });
+        window.addEventListener('pointerup', (e) => { if (Board.active) Board.active._up(e); });
+      }
     }
 
     // ekran katagi (0..63, chapdan-yuqoridan) -> taxta katagi
@@ -104,29 +113,37 @@
         const cell = this.cells[i];
         const light = (fileOf(s) + rankOf(s)) % 2 === 1;
         let cls = 'cb-sq ' + (light ? 'l' : 'd');
-        if (this.lastMove && (this.lastMove.from === s || this.lastMove.to === s)) cls += ' last';
+        if (P.last && this.lastMove && (this.lastMove.from === s || this.lastMove.to === s)) cls += ' last';
         if (s === this.selected) cls += ' sel';
-        if (targets.has(s)) cls += b[s] && colorOf(b[s]) !== this.chess.turn ? ' cap' : ' tgt';
+        if (P.dots && targets.has(s)) cls += b[s] && colorOf(b[s]) !== this.chess.turn ? ' cap' : ' tgt';
         if (s === checkSq) cls += ' check';
         if (this.marks[s]) cls += ' mark-' + this.marks[s];
         cell.className = cls;
         let html = b[s] ? pieceHtml(b[s]) : '';
-        if (this.coords) {
+        if (this.coords && P.coords === 'in') {
           const col = i % 8, row = Math.floor(i / 8);
           if (col === 0) html += `<span class="co rk">${rankOf(s) + 1}</span>`;
           if (row === 7) html += `<span class="co fl">${'abcdefgh'[fileOf(s)]}</span>`;
         }
-        if (this.marks[s]) html += `<span class="badge b-${this.marks[s]}"></span>`;
+        if (this.marks[s]) html += `<span class="badge b-${this.marks[s]}">${window.badgeSvg ? window.badgeSvg(this.marks[s]) : ''}</span>`;
         cell.innerHTML = html;
       }
-      if (animate && this.lastMove) {
+      const out = this.coords && P.coords === 'out';
+      this.el.classList.toggle('coords-out', out);
+      if (out) {
+        const files = 'abcdefgh'.split(''), ranks = '87654321'.split('');
+        if (this.orientation === 'b') { files.reverse(); ranks.reverse(); }
+        this.el.querySelector('.cb-files').innerHTML = files.map((f) => `<span>${f}</span>`).join('');
+        this.el.querySelector('.cb-ranks').innerHTML = ranks.map((r) => `<span>${r}</span>`).join('');
+      }
+      if (animate && this.lastMove && P.anim > 0) {
         const [x1, y1] = this._xy(this.lastMove.from), [x2, y2] = this._xy(this.lastMove.to);
         const pc = this.cells[this._sqToCell(this.lastMove.to)].querySelector('.piece');
         if (pc) {
           pc.style.transition = 'none';
           pc.style.transform = `translate(${(x1 - x2) * 100}%, ${(y1 - y2) * 100}%)`;
           pc.getBoundingClientRect();
-          pc.style.transition = 'transform 160ms ease-out';
+          pc.style.transition = `transform ${P.anim}ms cubic-bezier(.2,.8,.2,1)`;
           pc.style.transform = '';
         }
       }
@@ -165,7 +182,7 @@
       if (e.button === 2) { this._rdown = s; return; }
       if (e.button !== 0) return;
       if (this.userArrows.length || this.circles.length) this.clearUser();
-      if (this.selected >= 0 && this.selected !== s && this._targets(this.selected).has(s)) {
+      if (P.mode !== 'drag' && this.selected >= 0 && this.selected !== s && this._targets(this.selected).has(s)) {
         this._tryMove(this.selected, s);
         return;
       }
@@ -174,16 +191,9 @@
         this.render();
         const cell = this.cells[this._sqToCell(s)];
         const pc = cell.querySelector('.piece');
-        if (pc) {
-          const ghost = pc.cloneNode(true);
-          ghost.classList.add('ghost');
+        if (pc && P.mode !== 'click') {
           const r = cell.getBoundingClientRect();
-          ghost.style.width = r.width + 'px';
-          ghost.style.height = r.height + 'px';
-          ghost.style.fontSize = getComputedStyle(pc).fontSize;
-          document.body.appendChild(ghost);
-          this.drag = { from: s, ghost, pc, w: r.width, moved: false, x0: e.clientX, y0: e.clientY };
-          this._place(e);
+          this.drag = { from: s, ghost: null, pc, w: r.width, moved: false, x0: e.clientX, y0: e.clientY };
         }
         e.preventDefault();
       } else {
@@ -194,17 +204,25 @@
 
     _place(e) {
       const d = this.drag;
+      if (!d.ghost) return;
       d.ghost.style.left = e.clientX - d.w / 2 + 'px';
       d.ghost.style.top = e.clientY - d.w / 2 + 'px';
     }
 
     _move(e) {
       if (!this.drag) return;
-      if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x0, e.clientY - this.drag.y0) > 4) {
-        this.drag.moved = true;
-        this.drag.pc.style.opacity = '0.25';
+      const d = this.drag;
+      if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 5) {
+        d.moved = true;
+        const ghost = d.pc.cloneNode(true);
+        ghost.classList.add('ghost');
+        ghost.style.width = d.w + 'px';
+        ghost.style.height = d.w + 'px';
+        document.body.appendChild(ghost);
+        d.ghost = ghost;
+        d.pc.style.opacity = '0.25';
       }
-      this._place(e);
+      if (d.moved) { e.preventDefault(); this._place(e); }
     }
 
     _up(e) {
@@ -227,7 +245,7 @@
       if (!this.drag) return;
       const d = this.drag;
       this.drag = null;
-      d.ghost.remove();
+      if (d.ghost) d.ghost.remove();
       d.pc.style.opacity = '';
       const s = this._sqAt(e.clientX, e.clientY);
       if (s >= 0 && s !== d.from && this._targets(d.from).has(s)) this._tryMove(d.from, s);

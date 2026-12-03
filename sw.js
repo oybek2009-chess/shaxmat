@@ -1,11 +1,12 @@
-// Shaxmat Akademiyasi — offline ishlash uchun service worker
-// Yengil o'rnatish: faqat ilova qobig'i (~0.5 MB) oldindan saqlanadi.
-// Stockfish (1.8 MB) va onlayn o'yin kutubxonasi birinchi ishlatilganda keshga tushadi.
-const VERSION = 'sa-v3';
+// GM CHESS — offline ishlash uchun service worker
+// Yengil o'rnatish: faqat ilova qobig'i oldindan saqlanadi.
+// Stockfish (1.8 MB), onlayn kutubxona va BEK rasmlari birinchi ishlatilganda keshga tushadi.
+const VERSION = 'gm-v4';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/pieces.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js', 'js/app.js',
-  'data/openings.js', 'data/openings2.js', 'data/games.js', 'data/puzzles.js', 'data/puzzles_gen.js',
+  'js/pieces.js', 'js/pieces3d.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js',
+  'js/app.js', 'js/extra.js', 'js/social.js', 'js/bek.js', 'js/news.js',
+  'data/openings.js', 'data/openings2.js', 'data/games.js', 'data/puzzles.js', 'data/puzzles_gen.js', 'data/uz_players.js',
   'icons/icon.svg', 'icons/icon-192.png',
 ];
 

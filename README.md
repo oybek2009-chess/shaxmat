@@ -1,6 +1,6 @@
-﻿# Shaxmat Akademiyasi
+﻿# GM CHESS
 
-O'zbek tilidagi shaxmat o'rganish ilovasi: 32 debyut, 280+ masala, Stockfish bilan o'yin va o'zbekcha murabbiy.
+O'zbek tilidagi shaxmat akademiyasi: Ustoz BEK, 32 debyut, 280+ masala, do'stlar bilan onlayn o'yin, jonli turnirlar va o'zbekcha murabbiy.
 
 **Ochish:** https://oybek2009-chess.github.io/shaxmat/
 
