@@ -533,14 +533,15 @@ body.light .app-bg.bg-custom::after { background: rgba(255,255,255,.55); }
 .app-bg.bg-floor, .bg-tile.bg-floor { background: radial-gradient(70% 50% at 50% 0%, rgba(255,255,255,.08), transparent 70%), #070707; }
 .app-bg.bg-floor::before, .bg-tile.bg-floor::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: -10%; height: 60%; transform: perspective(600px) rotateX(64deg); transform-origin: bottom; background-image: conic-gradient(#3a3a3a 25%, #111 0 50%, #3a3a3a 0 75%, #111 0); background-size: 120px 120px; -webkit-mask-image: linear-gradient(to top, #000 20%, transparent 95%); mask-image: linear-gradient(to top, #000 20%, transparent 95%); }
 .bg-tile.bg-floor::before { background-size: 22px 22px; }
-.app-bg.bg-marble, .bg-tile.bg-marble { background-color: #121212; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .012' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"), linear-gradient(160deg, #1b1b1b, #0b0b0b); background-size: 600px 600px, cover; }
+.app-bg.bg-marble, .bg-tile.bg-marble { background-color: #0c0c0c; background-image: radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.06), transparent 60%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='v' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0018 .0055' numOctaves='5' seed='11'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.2 0 0 0 -.1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0 0 0 0 .16 0 0 0 0 0 0 0 0 0 .07 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation='.6'/%3E%3C/filter%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='4'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='900' height='900' filter='url(%23c)'/%3E%3Crect width='900' height='900' filter='url(%23v)'/%3E%3C/svg%3E"), linear-gradient(160deg, #1a1a1a, #070707 70%); background-size: cover, 900px 900px, cover; }
 .app-bg.bg-silver, .bg-tile.bg-silver { background: radial-gradient(120% 40% at 100% 0%, rgba(255,255,255,.16), transparent 55%), radial-gradient(90% 30% at 0% 100%, rgba(220,220,220,.10), transparent 60%), linear-gradient(155deg, #0a0a0a 30%, #1a1a1a 55%, #070707 80%); }
 .app-bg.bg-aurora, .bg-tile.bg-aurora { background: radial-gradient(50% 40% at 20% 20%, rgba(46,232,111,.16), transparent 70%), radial-gradient(45% 35% at 85% 30%, rgba(56,189,248,.12), transparent 70%), radial-gradient(60% 40% at 50% 100%, rgba(167,139,250,.10), transparent 70%), #070908; }
 .app-bg.bg-grid, .bg-tile.bg-grid { background: radial-gradient(70% 60% at 50% 40%, transparent, #050505 85%), linear-gradient(rgba(46,232,111,.08) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, rgba(46,232,111,.08) 1px, transparent 1px) 0 0 / 48px 48px, #070707; }
 .app-bg.bg-king, .bg-tile.bg-king { background: radial-gradient(50% 60% at 78% 55%, rgba(255,255,255,.09), transparent 65%), #070707; }
-.bg-king { position: absolute; right: 4%; bottom: -4%; height: 78%; aspect-ratio: .7; opacity: .55; filter: drop-shadow(0 0 60px rgba(255,255,255,.08)); }
-.bg-king svg { width: 100%; height: 100%; --pf: url(#hgDark); --ps: #2c2c2c; }
-.bg-tile .bg-king { height: 90%; right: 8%; }
+.king-art { position: absolute; right: 5%; bottom: -3%; height: 82%; aspect-ratio: .78; opacity: .85; filter: drop-shadow(0 0 70px rgba(255,255,255,.10)) drop-shadow(0 30px 40px rgba(0,0,0,.8)); pointer-events: none; }
+.king-art svg { width: 100%; height: 100%; display: block; }
+.bg-tile .king-art { height: 92%; right: 10%; bottom: -2%; opacity: .95; }
+@media (max-width: 900px) { .app-bg .king-art { height: 55%; right: -8%; opacity: .5; } }
 body.light .app-bg:not(.bg-custom):not(.bg-none) { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
 
 /* ---- ramkalar (har biri o'ziga xos) ---- */
@@ -766,6 +767,12 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .piece.ghost.set-g { transform: scale(1.3); }
 
 /* Qora hero figuralari: gradient CSS o'zgaruvchisisiz (ba'zi brauzerlar url() ni o'zgaruvchidan o'qimaydi) */
-.hero-art .pc-big.k svg [fill="var(--pf)"], .side-art svg [fill="var(--pf)"], .promo .pc-promo svg [fill="var(--pf)"], .bg-king svg [fill="var(--pf)"] { fill: url(#hgDark); }
+.hero-art .pc-big.k svg [fill="var(--pf)"], .side-art svg [fill="var(--pf)"], .promo .pc-promo svg [fill="var(--pf)"] { fill: url(#hgDark); }
 .hero-art .pc-big.w svg [fill="var(--pf)"] { fill: url(#hgLight); }
 body.light .promo .pc-promo svg [fill="var(--pf)"] { fill: #fff; }
+
+/* Ustoz BEK: rasm to'liq ko'rinsin (bosh kesilmasin) */
+.bek-hero .bek-full { top: 6%; bottom: 0; height: 94%; right: 6%; animation: none; object-fit: contain; }
+@media (max-width: 900px) { .bek-hero .bek-full { height: 92%; right: -4%; } }
+.app-bg .king-art { height: 70%; right: 2%; bottom: -6%; opacity: .32; filter: drop-shadow(0 0 80px rgba(255,255,255,.06)); }
+body.has-bg.glass .card, body.has-bg.glass .moves, body.has-bg.glass .coach { background: rgba(14,14,14,.72); }

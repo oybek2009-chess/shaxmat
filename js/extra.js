@@ -33,7 +33,7 @@
     if (!el) return;
     el.className = 'app-bg bg-' + (s.bg || 'none');
     el.style.backgroundImage = '';
-    if (s.bg === 'king') el.innerHTML = `<div class="bg-king">${window.pieceSvg('K', 'b')}</div>`;
+    if (s.bg === 'king') el.innerHTML = `<div class="king-art">${(window.piece3dSvg || window.pieceSvg)('K', 'b')}</div>`;
     else el.innerHTML = '';
     if (s.bg === 'custom') {
       const blob = await DB.get('bg').catch(() => null);
@@ -194,7 +194,7 @@
         h = `<div class="card mb"><h3>${ic('palette')} Mavzu</h3>${seg('light', [['false', "Qorong'i"], ['true', "Yorug'"]]).replace(/data-sk="light"/, 'data-sk="light" data-bool="1"')}
             <div style="margin-top:10px">${tog('glass', 'Shisha effekti', 'iOS uslubidagi shaffof kartalar (fon tanlanganda ko‘rinadi)')}${tog('reduceMotion', 'Animatsiyalarni kamaytirish', 'Kuchsiz telefonlarda tezroq ishlash uchun')}${tog('evalbar', "O'yinda baho chizig'i", 'Murabbiy yoqilgan o‘yinlarda')}</div></div>
           <div class="card"><h3>${ic('image')} Ilova foni</h3>
-            <div class="bg-grid">${BGS.map(([k, n]) => `<button class="bg-tile bg-${k} ${s.bg === k ? 'on' : ''}" data-bg="${k}">${k === 'king' ? `<div class="bg-king">${window.pieceSvg('K', 'b')}</div>` : ''}<span>${n}</span></button>`).join('')}
+            <div class="bg-grid">${BGS.map(([k, n]) => `<button class="bg-tile bg-${k} ${s.bg === k ? 'on' : ''}" data-bg="${k}">${k === 'king' ? `<div class="king-art">${(window.piece3dSvg || window.pieceSvg)('K', 'b')}</div>` : ''}<span>${n}</span></button>`).join('')}
               <label class="bg-tile bg-upload ${s.bg === 'custom' ? 'on' : ''}">${ic('upload', 22)}<span>O'z rasmim</span><input type="file" id="bgup" accept="image/*" hidden></label></div>
             <p class="small muted" style="margin:12px 0 0">Yuklangan rasm qurilmangizda saqlanadi va avtomatik kichraytiriladi (~150 KB).</p></div>`;
       } else if (setTab === 'online') {
