@@ -44,6 +44,48 @@
     return isNew;
   }
 
+  // ---------------- Pochta qutisi: do'st oflayn bo'lsa ham so'rov yetib borsin (ntfy.sh, 12 soat saqlanadi) ----------------
+  const MAIL = 'https://ntfy.sh/gmchess-inbox-';
+  function lightProfile() {
+    // pochtaga faqat qisqa ma'lumot (4 KB chegarasi): rasm o'rniga emoji
+    const p = myProfile();
+    return { uid: p.uid, name: p.name, av: Store.d.avatarImg ? '\uD83D\uDE42' : p.av, img: false, frame: p.frame, points: p.points, rank: p.rank, prating: p.prating, solved: p.solved, games: p.games, w: p.w, dr: p.dr, l: p.l, openings: p.openings, ach: p.ach, t: p.t };
+  }
+  const Mail = {
+    async send(uid, msg) {
+      const r = await fetch(MAIL + uid, { method: 'POST', body: JSON.stringify(msg) });
+      if (!r.ok) throw new Error('mail ' + r.status);
+      return true;
+    },
+    busy: false,
+    async check() {
+      if (this.busy || !navigator.onLine || !Store.d.uid) return;
+      this.busy = true;
+      try {
+        const since = Store.d.mailSince || '12h';
+        const r = await fetch(`${MAIL}${Store.d.uid}/json?poll=1&since=${encodeURIComponent(since)}`);
+        if (!r.ok) return;
+        const lines = (await r.text()).split('\n').filter(Boolean);
+        let changed = false;
+        for (const ln of lines) {
+          let ev; try { ev = JSON.parse(ln); } catch (e) { continue; }
+          if (ev.event !== 'message' || !ev.message) continue;
+          Store.d.mailSince = ev.id;
+          let m; try { m = JSON.parse(ev.message); } catch (e) { continue; }
+          if (!m || !m.p || !m.p.uid || m.p.uid === Store.d.uid) continue;
+          if (m.t === 'friend-req') {
+            if (Store.d.friends[m.p.uid]) continue;
+            if (Store.d.sentReqs[m.p.uid]) { addFriend(m.p); Mail.send(m.p.uid, { t: 'friend-ok', p: lightProfile() }).catch(() => {}); changed = true; continue; }
+            if (!Store.d.friendReqs[m.p.uid]) { Store.d.friendReqs[m.p.uid] = Object.assign(m.p, { at: Date.now() }); UI.toast("Do'stlik so'rovi", `${m.p.name} sizga do'stlik taklif qildi`, '\uD83D\uDC4B', true); changed = true; }
+          } else if (m.t === 'friend-ok' && !Store.d.friends[m.p.uid]) { addFriend(m.p); changed = true; }
+        }
+        Store.save();
+        if (changed && current() === 'friends') Views.friends();
+      } catch (e) { /* internet yo'q */ } finally { this.busy = false; }
+    },
+  };
+  G.Mail = Mail;
+
   // ---------------- PeerJS: doimiy "mavjudlik" ulanishi ----------------
   const Net = {
     peer: null, ready: false, status: {}, waiting: null,
@@ -506,13 +548,22 @@
     if (uid === Store.d.uid) return UI.toast("Bu sizning kodingiz", "Do'stingizning kodini kiriting", '🙂');
     if (Store.d.friends[uid]) return UI.toast('Allaqachon do‘st', "Bu o'yinchi ro'yxatingizda bor", '✔');
     UI.toast("So'rov yuborilmoqda...", fmtCode(uid), '⏳');
+    Store.d.sentReqs[uid] = Date.now(); Store.save();
+    let ok = false;
     try {
-      Store.d.sentReqs[uid] = Date.now(); Store.save();
-      const r = await Net.ask(uid, { t: 'friend-req', p: myProfile() }, 8000);
-      if (r && r.t === 'friend-ok') { addFriend(r.p); }
+      const r = await Net.ask(uid, { t: 'friend-req', p: myProfile() }, 7000);
+      ok = true;
+      if (r && r.t === 'friend-ok') addFriend(r.p);
       else UI.toast("So'rov yuborildi", "Do'stingiz qabul qilganda ro'yxatda paydo bo'ladi", '📨');
-    } catch (e) {
-      UI.toast("Do'stingiz hozir onlayn emas", "U ilovani ochganda qayta urinib ko'ring yoki havolani yuboring", '📴', true);
+    } catch (e) { /* do'st hozir onlayn emas — pochta orqali */ }
+    if (!ok) {
+      try {
+        await Mail.send(uid, { t: 'friend-req', p: lightProfile() });
+        UI.toast("So'rov yuborildi", "Do'stingiz ilovani ochganda ko'radi (12 soat ichida)", '📨', true);
+      } catch (e) {
+        UI.toast("So'rov yuborilmadi", navigator.onLine ? "Birozdan keyin qayta urinib ko'ring" : "Uzr, internet bilan aloqa yo'q", '⚠', true);
+        delete Store.d.sentReqs[uid]; Store.save();
+      }
     }
     if (current() === 'friends') Views.friends();
   }
@@ -535,20 +586,27 @@
           <p class="small muted" style="margin:10px 0 0">So'rov yuborish uchun do'stingiz ilovani ochgan bo'lishi kerak.</p></div>
       </div>
       ${reqs.length ? `<div class="card mb glow-card"><h3>${ic('bell')} Do'stlik so'rovlari <span class="chip on">${reqs.length}</span></h3><div class="flist">${reqs.map((r) => `<div class="fitem">${avOf(r)}<div class="fi-t"><b>${esc(r.name)}</b><small>${esc(r.rank || '')} · ${r.points || 0} ball</small></div><button class="btn sm pri" data-acc="${r.uid}">${ic('check', 14)} Qabul</button><button class="btn sm" data-dec="${r.uid}">${ic('x', 14)}</button></div>`).join('')}</div></div>` : ''}
+      ${Object.keys(d.sentReqs).filter((u) => !d.friends[u]).length ? `<div class="card mb"><h3>${ic('send')} Yuborilgan so'rovlar</h3><div class="flist">${Object.keys(d.sentReqs).filter((u) => !d.friends[u]).map((u) => `<div class="fitem"><div class="ava">${ic('user', 20)}</div><div class="fi-t"><b>${fmtCode(u)}</b><small>Javob kutilmoqda \u00B7 ${new Date(d.sentReqs[u]).toLocaleString()}</small></div><button class="btn sm" data-cs="${u}">${ic('x', 14)} Bekor</button></div>`).join('')}</div></div>` : ''}
       <div class="card"><h3>${ic('friends')} Do'stlarim <span class="chip">${friends.length}</span><span class="more" id="refr">${ic('refresh', 14)} Yangilash</span></h3>
         <div class="flist">${friends.length ? friends.map((f) => { const hh = h2h(f.uid); return `<div class="fitem click" data-f="${f.uid}">${avOf(f)}<div class="fi-t"><b>${esc(f.name)}</b><small id="fs-${f.uid}">${esc(f.rank || '')} · ${f.points || 0} ball</small></div>${hh.n ? `<span class="h2h-chip"><b class="res-w">${hh.w}</b>-<b class="res-d">${hh.d}</b>-<b class="res-l">${hh.l}</b></span>` : ''}<span class="st-dot" id="fd-${f.uid}"></span>${ic('next', 18)}</div>`; }).join('') : `<div class="empty">${ic('friends', 40)}<div>Hali do'stlaringiz yo'q</div><div class="small">Kodingizni do'stingizga yuboring yoki onlayn o'yinda "Do'st qo'shish" tugmasini bosing.</div></div>`}</div></div>`;
     $('#cpc').onclick = () => navigator.clipboard.writeText(d.uid).then(() => UI.toast('Nusxalandi', fmtCode(d.uid), '📋'));
     if ($('#shc')) $('#shc').onclick = () => navigator.share({ title: 'GM CHESS', text: `GM CHESS'da do'st bo'laylik! Kodim: ${fmtCode(d.uid)}`, url: link }).catch(() => {});
     if ($('#cpl')) $('#cpl').onclick = () => navigator.clipboard.writeText(link).then(() => UI.toast('Nusxalandi', 'Havola buferda', '📋'));
     $('#fadd').onclick = () => sendFriendReq($('#fcode').value);
+    $('#fcode').addEventListener('input', (e) => {
+      const v = normCode(e.target.value).slice(0, 8);
+      e.target.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v.length === 4 && !(e.inputType || '').startsWith('delete') ? v + '-' : v;
+    });
     $('#fcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendFriendReq($('#fcode').value); });
     $$('[data-acc]').forEach((b) => b.onclick = async () => {
       const r = d.friendReqs[b.dataset.acc];
       addFriend(r);
-      Net.ask(r.uid, { t: 'friend-ok', p: myProfile() }, 6000).catch(() => {});
+      Net.ask(r.uid, { t: 'friend-ok', p: myProfile() }, 6000).catch(() => Mail.send(r.uid, { t: 'friend-ok', p: lightProfile() }).catch(() => {}));
       Views.friends();
     });
     $$('[data-dec]').forEach((b) => b.onclick = () => { delete d.friendReqs[b.dataset.dec]; Store.save(); Views.friends(); });
+    $$('[data-cs]').forEach((b) => b.onclick = () => { delete d.sentReqs[b.dataset.cs]; Store.save(); Views.friends(); });
+    Mail.check();
     $$('[data-f]').forEach((el) => el.onclick = () => go('friend', el.dataset.f));
     const refr = $('#refr'); if (refr) refr.onclick = () => { Object.keys(pingCache).forEach((k) => delete pingCache[k]); Views.friends(); };
     G.wireHero();
@@ -672,6 +730,9 @@
   window.onAppReady = function () {
     if (prevReady) prevReady();
     setTimeout(() => Net.start(), 1500);
-    window.addEventListener('online', () => Net.start());
+    setTimeout(() => Mail.check(), 2500);
+    setInterval(() => Mail.check(), 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Mail.check(); });
+    window.addEventListener('online', () => { Net.start(); Mail.check(); });
   };
 })();
