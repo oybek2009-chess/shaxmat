@@ -76,6 +76,7 @@
     document.documentElement.style.setProperty('--dark', t.dark);
     document.body.classList.toggle('light', !!Store.d.settings.light);
     $('#theme-btn').innerHTML = ic(Store.d.settings.light ? 'moon' : 'sun');
+    const lb = $('#lang-btn'); if (lb && !lb.innerHTML) lb.innerHTML = ic('globe');
     const meta = $('meta[name=theme-color]');
     if (meta) meta.content = Store.d.settings.light ? '#f3f3f1' : '#0a0a0a';
   }
@@ -191,7 +192,7 @@
   function hero(o) {
     return `<section class="hero ${o.sm ? 'sm' : ''}" ${o.id ? `id="${o.id}"` : ''}>
       <div class="hero-art">${heroArt(o.art)}</div>
-      <div class="hero-txt"><h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}${o.cta ? `<button class="btn ${o.ctaWhite ? 'white' : 'pri'} big" data-hero-go="${o.cta.go}" ${o.cta.arg ? `data-arg="${esc(o.cta.arg)}"` : ''}>${esc(o.cta.label)} ${ic('arrow', 18)}</button>` : ''}</div>
+      <div class="hero-txt"><h1>${window.I18N ? I18N.t(o.title) : o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}${o.cta ? `<button class="btn ${o.ctaWhite ? 'white' : 'pri'} big" data-hero-go="${o.cta.go}" ${o.cta.arg ? `data-arg="${esc(o.cta.arg)}"` : ''}>${esc(o.cta.label)} ${ic('arrow', 18)}</button>` : ''}</div>
       ${o.badge ? `<span class="chip hero-badge">${o.badge}</span>` : ''}
     </section>`;
   }

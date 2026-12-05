@@ -146,7 +146,7 @@
   Views.settings = function (tab) {
     if (tab) setTab = tab;
     const s = Store.d.settings;
-    const tabs = [['board', 'board', 'Taxta va figuralar'], ['move', 'piece', 'Yurish va animatsiya'], ['sound', 'volume', 'Ovoz'], ['ui', 'palette', 'Interfeys va fon'], ['online', 'friends', "Onlayn va do'stlar"], ['data', 'download', 'Natijalar'], ['app', 'phone', 'Ilova']];
+    const tabs = [['board', 'board', 'Taxta va figuralar'], ['move', 'piece', 'Yurish va animatsiya'], ['sound', 'volume', 'Ovoz'], ['lang', 'globe', 'Til'], ['ui', 'palette', 'Interfeys va fon'], ['online', 'friends', "Onlayn va do'stlar"], ['data', 'download', 'Natijalar'], ['app', 'phone', 'Ilova']];
     view().innerHTML = `
       <div class="row mb"><h1 style="margin:0">Sozlamalar</h1></div>
       <div class="set-wrap">
@@ -190,6 +190,9 @@
       } else if (setTab === 'sound') {
         h = `<div class="card"><h3>${ic('volume')} Ovozlar</h3>${tog('sound', 'Ovozni yoqish', "Yurish, olish, shoh va g'alaba ovozlari")}
             <div class="field" style="margin-top:14px"><label>Ovoz mavzusi</label><div class="row">${seg('soundTheme', [['klassik', 'Klassik'], ['yumshoq', 'Yumshoq'], ["yog'och", "Yog'och"]])}<button class="btn sm" id="sndt">${ic('play', 14)} Eshitish</button></div></div></div>`;
+      } else if (setTab === 'lang') {
+        h = `<div class="card"><h3>${ic('globe')} Ilova tili</h3><div class="lp-grid" data-noi18n="1">${window.I18N.LANGS.map(([c, n, f]) => `<button data-lang="${c}" class="${window.I18N.lang === c ? 'on' : ''}"><span>${f}</span>${n}</button>`).join('')}</div>
+            <p class="small muted" style="margin:12px 0 0">Til tanlangach, ilova qayta yuklanadi. Telegram botda tilni /til buyrug'i bilan o'zgartirasiz.</p></div>`;
       } else if (setTab === 'ui') {
         h = `<div class="card mb"><h3>${ic('palette')} Mavzu</h3>${seg('light', [['false', "Qorong'i"], ['true', "Yorug'"]]).replace(/data-sk="light"/, 'data-sk="light" data-bool="1"')}
             <div style="margin-top:10px">${tog('glass', 'Shisha effekti', 'iOS uslubidagi shaffof kartalar (fon tanlanganda ko‘rinadi)')}${tog('reduceMotion', 'Animatsiyalarni kamaytirish', 'Kuchsiz telefonlarda tezroq ishlash uchun')}${tog('evalbar', "O'yinda baho chizig'i", 'Murabbiy yoqilgan o‘yinlarda')}</div></div>
@@ -214,6 +217,7 @@
           <div class="card"><h3>${ic('info')} Ilova haqida</h3><p class="small muted" style="line-height:1.7;margin:0">GM CHESS — o'zbek tilidagi shaxmat akademiyasi. Dvigatel: Stockfish 19 (GPL-3.0). Onlayn ulanish: PeerJS (MIT).</p></div>`;
       }
       el.innerHTML = h;
+      $$('[data-lang]', el).forEach((b) => b.onclick = () => window.I18N.set(b.dataset.lang));
       el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade');
       wire(el);
       // maxsus: tema (bool)

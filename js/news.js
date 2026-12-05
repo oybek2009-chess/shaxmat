@@ -35,7 +35,12 @@
     return v;
   }
   const offline = (box) => { box.innerHTML = `<div class="empty">${ic('wifi_off', 44)}<h3 style="justify-content:center">Uzr, afsuski internet bilan aloqa yo'q</h3><p>Yangiliklarni ko'rish uchun internetga ulaning.</p></div>`; };
-  const fmtDate = (ms) => { if (!ms) return ''; const d = new Date(ms); return `${d.getDate()}-${MON[d.getMonth()]}`; };
+  const fmtDate = (ms) => {
+    if (!ms) return '';
+    const d = new Date(ms), L = window.I18N && I18N.lang;
+    if (L && L !== 'uz' && L !== 'uz-cyrl') { try { return d.toLocaleDateString(L, { day: 'numeric', month: 'short' }); } catch (e) { /* */ } }
+    return `${d.getDate()}-${MON[d.getMonth()]}`;
+  };
   const clk = (ms) => { if (ms == null) return ''; const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
   // ================= YANGILIKLAR (turnirlar ro'yxati) =================

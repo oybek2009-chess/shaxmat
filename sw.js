@@ -2,10 +2,10 @@
 // Yengil o'rnatish: faqat ilova qobig'i oldindan saqlanadi.
 // Stockfish (1.8 MB), onlayn kutubxona va BEK rasmlari birinchi ishlatilganda keshga tushadi.
 // VERSION har joylashda (tools/deploy.ps1) avtomatik yangilanadi.
-const VERSION = 'gm-2612050005';
+const VERSION = 'gm-2612060001';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/pieces.js', 'js/pieces3d.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js',
+  'js/i18n.js', 'js/pieces.js', 'js/pieces3d.js', 'js/icons.js', 'js/chess.js', 'js/board.js', 'js/coach.js', 'js/store.js',
   'js/app.js', 'js/extra.js', 'js/social.js', 'js/bek.js', 'js/news.js',
   'data/openings.js', 'data/openings2.js', 'data/games.js', 'data/puzzles.js', 'data/puzzles_gen.js', 'data/uz_players.js',
   'icons/icon.svg', 'icons/icon-192.png',
