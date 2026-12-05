@@ -12,23 +12,10 @@
   const CODES = LANGS.map((l) => l[0]);
   const KEY = 'gm_lang';
 
-  function detect() {
-    let code = '';
-    try {
-      // Telegram Mini App: foydalanuvchi tili manzil ichida keladi
-      const h = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
-      if (h) { const u = JSON.parse(new URLSearchParams(h).get('user') || '{}'); code = u.language_code || ''; }
-    } catch (e) { /* */ }
-    if (!code) code = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    code = code.toLowerCase();
-    if (!code || code.startsWith('uz')) return code.includes('cyrl') ? 'uz-cyrl' : 'uz';
-    const base = code.split('-')[0];
-    return CODES.includes(base) ? base : 'en';
-  }
-
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* */ }
-  const lang = CODES.includes(saved) ? saved : detect();
+  // standart til — o'zbekcha; boshqasi faqat foydalanuvchi tanlasa (birinchi ochilishda tanlash oynasi chiqadi)
+  const lang = CODES.includes(saved) ? saved : 'uz';
   const chosen = CODES.includes(saved);
 
   const I18N = window.I18N = {
