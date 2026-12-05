@@ -4,7 +4,7 @@
   const G = window.GM;
   const { $, $$, esc, ic, UI, go, Views } = G;
   // mualliflik huquqi
-  const COPY_YEAR = 2026, AUTHOR = 'Toxirov Oybek', AUTHOR_TG = 'x3_tone', AUTHOR_TEL = '+998 93 283 81 33';
+  const COPY_YEAR = 2026, AUTHOR = 'Toxirov Oybek', AUTHOR_TG = 'x3_stone', AUTHOR_TEL = '+998 93 283 81 33';
 
   // ---------------- IndexedDB (katta fayllar: fon rasmi) ----------------
   const DB = {
