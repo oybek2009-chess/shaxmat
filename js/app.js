@@ -1673,7 +1673,8 @@
       }).catch(() => {});
     }
     if (window.onAppReady) window.onAppReady();
-    go(/xona=/i.test(location.hash) ? 'online' : /dost=/i.test(location.hash) ? 'friends' : 'home');
+    if (/[?&]install=1/.test(location.search)) go('settings', 'app'); // botdagi "Ilovani o'rnatish" tugmasidan
+    else go(/xona=/i.test(location.hash) ? 'online' : /dost=/i.test(location.hash) ? 'friends' : 'home');
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

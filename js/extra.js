@@ -144,6 +144,14 @@
   // ---------------- SOZLAMALAR (chess.com uslubida) ----------------
   let setTab = 'board';
   let installEvt = null;
+  // Telegram ichida: "Bosh ekranga qo'shish" (Bot API 8.0+)
+  function tgHomeScreen() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    try {
+      if (tg && tg.initData && tg.addToHomeScreen && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) { tg.addToHomeScreen(); return true; }
+    } catch (e) { /* */ }
+    return false;
+  }
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
   Views.settings = function (tab) {
     if (tab) setTab = tab;
@@ -266,6 +274,7 @@
       };
       const ins = $('#inst', el);
       if (ins) ins.onclick = async () => {
+        if (tgHomeScreen()) return;
         if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') UI.toast("O'rnatildi!", 'Ilova bosh ekranda', '📱'); installEvt = null; }
         else UI.modal(`<div class="ti">📱</div><h2>Ilovani o'rnatish</h2><ol class="install-steps"><li><b>Android (Chrome):</b> ⋮ menyu → "Ilovani o'rnatish".</li><li><b>iPhone (Safari):</b> "Ulashish" → "Bosh ekranga qo'shish".</li><li><b>Kompyuter:</b> manzil qatoridagi o'rnatish belgisi.</li></ol><button class="btn pri" onclick="UI.closeModal()">Tushunarli</button>`);
       };
@@ -346,6 +355,8 @@
     document.body.classList.add('in-tg');
     try { tg.ready(); tg.expand(); } catch (e) { /* */ }
     try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) { /* pastga surganda ilova yopilmasin */ }
+    // botdagi "Bosh ekranga qo'shish" tugmasi orqali ochilgan bo'lsa — darhol taklif qilamiz
+    if (/[?&]install=1/.test(location.search)) setTimeout(tgHomeScreen, 600);
     const paint = () => {
       const c = Store.d.settings.light ? '#f3f3f1' : '#0a0a0a';
       try { tg.setHeaderColor(c); tg.setBackgroundColor(c); if (tg.setBottomBarColor) tg.setBottomBarColor(c); } catch (e) { /* */ }
