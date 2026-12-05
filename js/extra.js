@@ -3,6 +3,8 @@
   'use strict';
   const G = window.GM;
   const { $, $$, esc, ic, UI, go, Views } = G;
+  // mualliflik huquqi
+  const COPY_YEAR = 2026, AUTHOR = 'Toxirov Oybek', AUTHOR_TG = 'x3_tone', AUTHOR_TEL = '+998 93 283 81 33';
 
   // ---------------- IndexedDB (katta fayllar: fon rasmi) ----------------
   const DB = {
@@ -214,7 +216,16 @@
         h = `<div class="card mb"><h3>${ic('phone')} Telefonga o'rnatish</h3>${standalone ? `<p class="done-mark">${ic('check', 16)} Ilova o'rnatilgan holda ishlayapti.</p>` : `<button class="btn pri" id="inst">${ic('download', 16)} Ilovani o'rnatish</button>`}
             <div class="small muted" style="margin-top:12px;line-height:1.6"><b>iPhone:</b> Safari → "Ulashish" → "Bosh ekranga qo'shish".<br><b>Android:</b> Chrome menyusi → "Ilovani o'rnatish".</div></div>
           <div class="card mb"><h3>${ic('cpu')} Stockfish dvigateli</h3><div id="engst" class="muted">Tekshirilmoqda...</div></div>
-          <div class="card"><h3>${ic('info')} Ilova haqida</h3><p class="small muted" style="line-height:1.7;margin:0">GM CHESS — o'zbek tilidagi shaxmat akademiyasi. Dvigatel: Stockfish 19 (GPL-3.0). Onlayn ulanish: PeerJS (MIT).</p></div>`;
+          <div class="card"><h3>${ic('info')} Ilova haqida</h3><p class="small muted" style="line-height:1.7;margin:0">GM CHESS — o'zbek tilidagi shaxmat akademiyasi. Dvigatel: Stockfish 19 (GPL-3.0). Onlayn ulanish: PeerJS (MIT).</p>
+            <div class="copy-box">
+              <p class="copy-h"><b data-noi18n>© ${COPY_YEAR} GM CHESS — ${AUTHOR}.</b> <span>Barcha huquqlar himoyalangan.</span></p>
+              <p class="small muted" style="line-height:1.6;margin:6px 0 10px">Ilova kodi, dizayni, Ustoz BEK obrazi va rasmlari hamda matnlarini muallifning yozma ruxsatisiz nusxalash, tarqatish yoki tijorat maqsadida ishlatish taqiqlanadi.</p>
+              <div class="small"><b>Muallif bilan bog'lanish:</b></div>
+              <div class="row" style="gap:8px;margin-top:8px" data-noi18n>
+                <a class="btn sm" href="https://t.me/${AUTHOR_TG}" target="_blank" rel="noopener">${ic('send', 14)} @${AUTHOR_TG}</a>
+                <a class="btn sm" href="tel:${AUTHOR_TEL.replace(/\s/g, '')}">${ic('phone', 14)} ${AUTHOR_TEL}</a>
+              </div>
+            </div></div>`;
       }
       el.innerHTML = h;
       $$('[data-lang]', el).forEach((b) => b.onclick = () => window.I18N.set(b.dataset.lang));

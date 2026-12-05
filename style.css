@@ -825,3 +825,8 @@ body.light .bubble.light { background: #fff; }
 body.light .lp-box{background:#fff;color:#111}
 body.light .lp-grid button{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.1)}
 @media (min-width:700px){.lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* mualliflik huquqi */
+.side-copy { position: relative; z-index: 2; margin-top: 10px; font-size: 11px; color: var(--muted, #8a8f98); text-align: center; opacity: .75; }
+.copy-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.copy-box .copy-h { margin: 0; font-size: 14px; line-height: 1.5; }

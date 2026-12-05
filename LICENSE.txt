@@ -1,0 +1,27 @@
+GM CHESS — shaxmat akademiyasi
+© 2026 GM CHESS — Toxirov Oybek. Barcha huquqlar himoyalangan.
+© 2026 GM CHESS — Toxirov Oybek. All rights reserved.
+
+Ushbu ilovaning kodi, dizayni, Ustoz BEK obrazi va rasmlari, matnlari, tarjimalari
+va boshqa materiallari muallifning yozma ruxsatisiz nusxalanishi, o'zgartirilishi,
+tarqatilishi yoki tijorat maqsadida ishlatilishi taqiqlanadi.
+
+The source code, design, the "Ustoz BEK" character and images, texts, translations
+and other materials of this application may not be copied, modified, distributed
+or used for commercial purposes without the author's written permission.
+
+Muallif bilan bog'lanish / Contact:
+  Telegram: @x3_tone  (https://t.me/x3_tone)
+  Telefon / Phone: +998 93 283 81 33
+
+------------------------------------------------------------------------------
+Uchinchi tomon dasturlari / Third-party software
+(o'z litsenziyalari asosida tarqatiladi / distributed under their own licenses)
+
+  Stockfish 19 — GNU General Public License v3.0
+    engine/  papkasi, litsenziya matni: engine/Copying.txt
+    https://github.com/official-stockfish/Stockfish
+
+  PeerJS — MIT License
+    lib/peerjs.min.js
+    https://github.com/peers/peerjs
